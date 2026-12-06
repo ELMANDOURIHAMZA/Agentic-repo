@@ -1,0 +1,17 @@
+{% extends "candidate/base.html" %}
+{% block title %}Résultats{% endblock %}
+{% block content %}
+<h1>Résultats de candidature</h1>
+{% if message %}<div class="alert alert-info">{{ message }}</div>{% endif %}
+{% if result %}
+<p><strong>Score global :</strong> {{ result.global_score|score }} / 100</p>
+<p><strong>Compétences obligatoires correspondantes :</strong> {{ result.matching_skills|join(", ") or "Aucune" }}</p>
+<p><strong>Compétences obligatoires non identifiées :</strong> {{ result.missing_skills|join(", ") or "Aucune" }}</p>
+{% if result.missing_preferred_skills %}<p><strong>Compétences souhaitées non identifiées :</strong> {{ result.missing_preferred_skills|join(", ") }}</p>{% endif %}
+{% if result.missing_languages %}<p><strong>Langues non identifiées :</strong> {{ result.missing_languages|join(", ") }}</p>{% endif %}
+<p><strong>Certifications obligatoires correspondantes :</strong> {{ result.matching_certifications|join(", ") or "Aucune" }}</p>
+<p><strong>Certifications obligatoires manquantes :</strong> {{ result.missing_certifications|join(", ") or "Aucune" }}</p>
+<p>{{ result.compliance_summary }}</p>
+<p class="text-muted small">Ce score est une aide à la décision pour le recruteur ; la décision finale appartient toujours à un humain.</p>
+{% endif %}
+{% endblock %}
