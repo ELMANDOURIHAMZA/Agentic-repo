@@ -1,0 +1,90 @@
+{% extends "admin/base.html" %}
+{% block title %}Détail candidature{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Détail de la candidature</h1>
+  {% if analysis %}<a class="btn btn-outline-dark" href="/admin/applications/{{ application.id }}/report.pdf">Exporter le rapport (PDF)</a>{% endif %}
+</div>
+<div class="card mb-3"><div class="card-body">
+  <p class="mb-1"><strong>Candidat :</strong> {{ candidate.first_name }} {{ candidate.last_name }} — {{ candidate.email }}</p>
+  <p class="mb-1"><strong>Poste :</strong> {{ job.title }}</p>
+  <p class="mb-0"><strong>Statut :</strong> <span class="badge text-bg-secondary" id="status-value">{{ status_label }}</span></p>
+  <p class="mb-0 small" id="progress-line"{% if not progress.running %} hidden{% endif %}><strong>Agent en cours :</strong> <span id="progress-current">{{ progress.current_labels|join(" + ") or "finalisation" }}</span> — étapes terminées : <span id="progress-done">{{ progress.completed|length }}</span>/5</p>
+</div></div>
+{% if application.status.value == "ERROR" %}<div class="alert alert-danger">{{ application.error_message }}</div><form method="post" action="/admin/applications/{{ application.id }}/retry"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-warning">Relancer</button></form>{% elif application.status.value == "PENDING" %}<form method="post" action="/admin/applications/process"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="application_ids" value="{{ application.id }}"><button class="btn btn-primary">Lancer le traitement</button></form>{% endif %}
+<h2 class="h4 mt-4">Documents</h2><ul>{% for document in documents %}<li><a href="/documents/{{ document.id }}">{{ document.original_name }}</a></li>{% endfor %}</ul>
+{% set doc_labels = {"conforme": "Conforme", "incoherent": "Incohérent", "illisible": "Illisible", "non_verifiable": "Non vérifiable", "manquant": "Manquant"} %}
+{% if verification and verification.data.document_status %}<p><strong>Statut des justificatifs :</strong>
+{% for kind, value in verification.data.document_status.items() %}<span class="badge {% if value == 'conforme' %}text-bg-success{% elif value == 'incoherent' %}text-bg-danger{% else %}text-bg-warning{% endif %} me-1">{{ "Diplôme" if kind == "diploma" else "CIN" }} : {{ doc_labels.get(value, value) }}</span>{% endfor %}</p>{% endif %}
+<h2 class="h4 mt-4">Historique des statuts</h2>
+<ol class="small">{% for event in status_events %}<li>{{ event.created_at.strftime("%d/%m/%Y %H:%M:%S") }} — {% if event.from_status %}{{ status_labels.get(event.from_status, event.from_status) }} → {% endif %}<strong>{{ status_labels.get(event.to_status, event.to_status) }}</strong>{% if event.note %} <span class="text-muted">({{ event.note }})</span>{% endif %}</li>{% else %}<li>Aucun historique.</li>{% endfor %}</ol>
+<div class="row g-3 mt-2">
+  <div class="col-12 col-lg-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Exigences structurées (Agent 1)</h2>
+    {% if requirements %}<dl class="row small mb-0">
+      <dt class="col-5">Diplôme exigé</dt><dd class="col-7">{{ requirements.required_degree or "Non exigé" }}</dd>
+      <dt class="col-5">Expérience minimale</dt><dd class="col-7">{{ requirements.minimum_experience_years|score }} an(s)</dd>
+      <dt class="col-5">Compétences obligatoires</dt><dd class="col-7">{{ requirements.required_skills|join(", ") or "—" }}</dd>
+      <dt class="col-5">Compétences souhaitées</dt><dd class="col-7">{{ requirements.preferred_skills|join(", ") or "—" }}</dd>
+      <dt class="col-5">Certifications</dt><dd class="col-7">{{ requirements.required_certifications|join(", ") or "—" }}</dd>
+      <dt class="col-5">Langues</dt><dd class="col-7">{{ requirements.languages|join(", ") or "—" }}</dd>
+    </dl>{% else %}<p class="text-muted mb-0">Pas encore structurées.</p>{% endif %}
+  </div></div></div>
+  <div class="col-12 col-lg-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Profil extrait du CV (Agent 2)</h2>
+    {% if profile %}<dl class="row small mb-0">
+      <dt class="col-5">Diplômes</dt><dd class="col-7">{{ profile.diplomas|join(", ") or "—" }}</dd>
+      <dt class="col-5">Formation</dt><dd class="col-7">{{ profile.education|join(" ; ") or "—" }}</dd>
+      <dt class="col-5">Compétences</dt><dd class="col-7">{{ profile.skills|join(", ") or "—" }}</dd>
+      <dt class="col-5">Certifications</dt><dd class="col-7">{{ profile.certifications|join(", ") if profile.certifications else "—" }}</dd>
+      <dt class="col-5">Langues</dt><dd class="col-7">{{ profile.languages|join(", ") or "—" }}</dd>
+      <dt class="col-5">Expériences</dt><dd class="col-7"><ul class="ps-3 mb-0">{% for exp in profile.experiences %}<li>{{ exp.position }} — {{ exp.employer }}{% if exp.period_text %} ({{ exp.period_text }}){% elif exp.duration_months %} ({{ exp.duration_months }} mois déclarés){% endif %}</li>{% else %}<li>—</li>{% endfor %}</ul></dd>
+    </dl>{% else %}<p class="text-muted mb-0">Pas encore extrait.</p>{% endif %}
+  </div></div></div>
+</div>
+{% if analysis %}
+{% if review_reasons %}<div class="alert alert-warning" role="alert"><strong>Revue humaine obligatoire.</strong> Ce dossier ne doit pas être retenu sur la seule base du score.<ul class="mb-0">{% for reason in review_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>{% endif %}
+<h2 class="h4 mt-4">Résultat</h2><p class="fs-4"><strong>Score global :</strong> {{ analysis.global_score|score }} / 100</p>
+{% if breakdown.get('score_cap') is not none %}<p class="text-danger small">Score plafonné à {{ breakdown.get('score_cap')|score }}/100 (score avant plafond : {{ breakdown.get('uncapped_score')|score }}/100).</p>{% endif %}
+{% if breakdown.get('reference_date') %}<p class="text-muted small">Date de référence de l'analyse : {{ breakdown.get('reference_date') }}</p>{% endif %}
+<h3 class="h5">Détail par critère</h3>
+<table class="table table-sm"><thead><tr><th>Critère</th><th>Score</th><th>Poids</th><th>Justification</th></tr></thead><tbody>
+{% for name, detail in analysis.score_details.items() %}<tr><td>{{ name|criterion_label }}</td><td>{{ detail.score|score }}</td><td>{{ detail.weight|score }} %</td><td>{{ detail.justification }}{% if detail.evidence %}<br><small class="text-muted">Preuves : {{ detail.evidence|join(", ") }}</small>{% endif %}</td></tr>{% endfor %}
+</tbody></table>
+<div class="row small">
+  <div class="col-12 col-md-6">
+    <p class="mb-1"><strong>Compétences obligatoires présentes :</strong> {{ analysis.matching_skills|join(", ") or "Aucune" }}</p>
+    {% if breakdown.get('partial_skills') %}<p class="mb-1"><strong>Compétences partiellement présentes :</strong> {{ breakdown.get('partial_skills')|join(", ") }}</p>{% endif %}
+    <p class="mb-1"><strong>Compétences obligatoires manquantes :</strong> {{ analysis.missing_skills|join(", ") or "Aucune" }}</p>
+    {% if breakdown.get('not_verifiable') %}<p class="mb-1"><strong>Non vérifiables :</strong> {{ breakdown.get('not_verifiable')|join(", ") }}</p>{% endif %}
+  </div>
+  <div class="col-12 col-md-6">
+    <p class="mb-1"><strong>Compétences souhaitées présentes :</strong> {{ breakdown.get('matching_preferred_skills')|join(", ") if breakdown.get('matching_preferred_skills') else "Aucune" }}</p>
+    <p class="mb-1"><strong>Compétences souhaitées manquantes :</strong> {{ breakdown.get('missing_preferred_skills')|join(", ") if breakdown.get('missing_preferred_skills') else "Aucune" }}</p>
+    <p class="mb-1"><strong>Langues présentes :</strong> {{ breakdown.get('matching_languages')|join(", ") if breakdown.get('matching_languages') else "Aucune" }}</p>
+    <p class="mb-1"><strong>Langues manquantes :</strong> {{ breakdown.get('missing_languages')|join(", ") if breakdown.get('missing_languages') else "Aucune" }}</p>
+  </div>
+</div>
+<p><strong>Certifications obligatoires correspondantes :</strong> {{ analysis.matching_certifications|join(", ") or "Aucune" }}</p><p><strong>Certifications obligatoires manquantes :</strong> {{ analysis.missing_certifications|join(", ") or "Aucune" }}</p>
+{% if verification %}<p><strong>Conformité documentaire :</strong> {{ verification.data.compliance_level|score }}/100</p><h3 class="h5">Incohérences</h3><ul>{% for item in verification.data.inconsistencies %}<li><strong>{{ item.field }}</strong> (gravité {{ item.severity|severity }}) — CV : {{ item.cv_value }} / document : {{ item.document_value }}{% if item.explanation %}<br><small class="text-muted">{{ item.explanation }}</small>{% endif %}</li>{% else %}<li>Aucune incohérence.</li>{% endfor %}</ul>{% endif %}
+{% if report %}<h3 class="h5">Rapport détaillé</h3><p><strong>Points forts :</strong> {{ report.strengths|join(", ") or "—" }}</p><p><strong>Manques :</strong> {{ report.gaps|join(", ") or "—" }}</p><p>{{ report.conclusion }}</p>{% set modes = {"llm": "généré par le LLM", "llm_corrected": "généré par le LLM puis corrigé par les contrôles", "deterministic_fallback": "rédigé par les contrôles déterministes (sortie LLM rejetée)"} %}<p class="small text-muted mb-1">Mode de génération : {{ modes.get(report.generation_mode or "llm", report.generation_mode) }}</p>{% if report.validation_notes %}<details class="small"><summary>Contrôles appliqués au rapport ({{ report.validation_notes|length }})</summary><ul>{% for note in report.validation_notes %}<li>{{ note }}</li>{% endfor %}</ul></details>{% endif %}{% if report.human_decision_reminder.casefold() not in report.conclusion.casefold() %}<p class="text-muted">{{ report.human_decision_reminder }}</p>{% endif %}{% endif %}
+{% endif %}
+<h2 class="h4 mt-4">Journal des étapes</h2><table class="table table-sm"><thead><tr><th>Agent</th><th>Statut</th><th>Début</th><th>Fin</th><th>Durée</th><th>Erreur</th></tr></thead><tbody>{% for step in steps %}<tr><td>{{ agent_labels.get(step.agent, step.agent) }}</td><td>{{ step.status.value }}</td><td>{{ step.started_at.strftime("%H:%M:%S.%f")[:-3] if step.started_at else "" }}</td><td>{{ step.finished_at.strftime("%H:%M:%S.%f")[:-3] if step.finished_at else "" }}</td><td>{% if step.started_at and step.finished_at %}{{ ((step.finished_at - step.started_at).total_seconds() * 1000)|round|int }} ms{% endif %}</td><td>{{ step.error_message or "" }}</td></tr>{% else %}<tr><td colspan="6">Aucune étape.</td></tr>{% endfor %}</tbody></table>
+<script>
+const statusElement = document.getElementById("status-value");
+async function refreshStatus() {
+  const response = await fetch("/admin/applications/{{ application.id }}/status", {headers: {"Accept": "application/json"}});
+  if (!response.ok) return;
+  const data = await response.json();
+  statusElement.textContent = data.status_label;
+  if (data.progress && data.progress.running) {
+    document.getElementById("progress-line").hidden = false;
+    document.getElementById("progress-current").textContent = data.progress.current_labels.join(" + ") || "finalisation";
+    document.getElementById("progress-done").textContent = data.progress.completed.length;
+  }
+  if (data.status === "PROCESSING") window.setTimeout(refreshStatus, 1500);
+  else if (data.status === "COMPLETED" || data.status === "ERROR") window.location.reload();
+}
+if (statusElement.textContent.trim() === "En cours de traitement") refreshStatus();
+</script>
+{% endblock %}
