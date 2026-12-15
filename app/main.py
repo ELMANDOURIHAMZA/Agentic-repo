@@ -3,7 +3,6 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-
 from app.api.admin_applications import router as admin_applications_router
 from app.api.admin_dashboard import router as admin_dashboard_router
 from app.api.admin_jobs import router as admin_jobs_router
