@@ -1,19 +1,30 @@
 {% extends "admin/base.html" %}
-{% block title %}Modifier une offre{% endblock %}
+{% block title %}Modifier une offre — TalentEval{% endblock %}
+{% block breadcrumb %}Offres / Modifier{% endblock %}
 {% block content %}
-<h1 class="mb-4">Modifier l'offre</h1>
-<form method="post" action="/admin/jobs/{{ job.id }}/edit" class="vstack gap-2">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <input class="form-control" name="title" value="{{ job.title }}" required maxlength="200">
-  <textarea class="form-control" name="description" required minlength="10">{{ job.description }}</textarea>
-  <input class="form-control" name="required_degree" value="{{ job.required_degree or '' }}" placeholder="Diplôme demandé">
-  <input class="form-control" type="number" name="required_experience_years" min="0" max="60" value="{{ job.required_experience_years }}">
-  <input class="form-control" name="required_skills" value="{{ job.required_skills | join(', ') }}" placeholder="Compétences obligatoires">
-  <input class="form-control" name="preferred_skills" value="{{ job.preferred_skills | join(', ') }}" placeholder="Compétences souhaitées">
-  <input class="form-control" name="required_certifications" value="{{ job.required_certifications | join(', ') }}" placeholder="Certifications demandées">
-  <input class="form-control" name="languages" value="{{ job.languages | join(', ') }}" placeholder="Langues">
-  <input class="form-control" name="location" value="{{ job.location or '' }}" placeholder="Localisation">
-  <textarea class="form-control" name="other_requirements" placeholder="Autres exigences">{{ job.other_requirements or '' }}</textarea>
-  <div><button class="btn btn-primary">Enregistrer</button> <a class="btn btn-secondary" href="/admin/jobs">Annuler</a></div>
-</form>
+<div style="margin-bottom:1.25rem;"><a href="/admin/jobs" style="font-size:0.875rem;font-weight:500;">&larr; Retour aux offres</a></div>
+<div style="max-width:760px;">
+  <h1 style="font-size:1.75rem;margin-bottom:0.25rem;">Modifier l'offre</h1>
+  <p style="margin:0 0 1.5rem;color:var(--ink-secondary);font-size:0.9375rem;">{{ job.title }}</p>
+  <section class="surface">
+    <form method="post" action="/admin/jobs/{{ job.id }}/edit" class="stack-md">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field-group"><label class="field-label" for="edit-title">Titre du poste</label><input class="input-ui" id="edit-title" name="title" value="{{ job.title }}" required maxlength="200"></div>
+      <div class="field-group"><label class="field-label" for="edit-description">Description</label><textarea class="textarea-ui" id="edit-description" name="description" required minlength="10">{{ job.description }}</textarea></div>
+      <div class="two-col-grid" style="gap:1rem;">
+        <div class="field-group"><label class="field-label" for="edit-degree">Diplôme demandé</label><input class="input-ui" id="edit-degree" name="required_degree" value="{{ job.required_degree or '' }}"></div>
+        <div class="field-group"><label class="field-label" for="edit-exp">Expérience minimale (ans)</label><input class="input-ui tabular" id="edit-exp" type="number" name="required_experience_years" min="0" max="60" value="{{ job.required_experience_years }}"></div>
+      </div>
+      <div class="field-group"><label class="field-label" for="edit-req-skills">Compétences obligatoires</label><input class="input-ui" id="edit-req-skills" name="required_skills" value="{{ (job.required_skills or []) | join(', ') }}"></div>
+      <div class="field-group"><label class="field-label" for="edit-pref-skills">Compétences souhaitées</label><input class="input-ui" id="edit-pref-skills" name="preferred_skills" value="{{ (job.preferred_skills or []) | join(', ') }}"></div>
+      <div class="field-group"><label class="field-label" for="edit-certs">Certifications demandées</label><input class="input-ui" id="edit-certs" name="required_certifications" value="{{ (job.required_certifications or []) | join(', ') }}"></div>
+      <div class="two-col-grid" style="gap:1rem;">
+        <div class="field-group"><label class="field-label" for="edit-langs">Langues</label><input class="input-ui" id="edit-langs" name="languages" value="{{ (job.languages or []) | join(', ') }}"></div>
+        <div class="field-group"><label class="field-label" for="edit-location">Localisation</label><input class="input-ui" id="edit-location" name="location" value="{{ job.location or '' }}"></div>
+      </div>
+      <div class="field-group"><label class="field-label" for="edit-other">Autres exigences</label><textarea class="textarea-ui" id="edit-other" name="other_requirements">{{ job.other_requirements or '' }}</textarea></div>
+      <div class="row-gap" style="padding-top:0.5rem;"><button type="submit" class="btn-ui btn-ui-primary">Enregistrer les modifications</button><a class="btn-ui btn-ui-secondary" href="/admin/jobs">Annuler</a></div>
+    </form>
+  </section>
+</div>
 {% endblock %}

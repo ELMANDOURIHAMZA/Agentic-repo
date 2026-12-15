@@ -1,11 +1,30 @@
 {% extends "candidate/base.html" %}
-{% block title %}Détail candidature{% endblock %}
+{% block title %}Détail candidature — TalentEval{% endblock %}
 {% block content %}
-<h1>{{ job.title }}</h1>
-<p class="badge text-bg-info">{{ status_label }}</p>
-<h2 class="h4">Suivi</h2>
-<ol class="small">{% for event in status_events %}<li>{{ event.created_at.strftime("%d/%m/%Y %H:%M") }} — {{ status_labels.get(event.to_status, event.to_status) }}</li>{% else %}<li>{{ status_label }}</li>{% endfor %}</ol>
-<h2 class="h4">Documents</h2>
-<ul>{% for document in documents %}<li><a href="/documents/{{ document.id }}">{{ document.original_name }}</a></li>{% else %}<li>Aucun document.</li>{% endfor %}</ul>
-<a class="btn btn-primary" href="/candidate/applications/{{ application.id }}/result">Voir mes résultats</a>
+<div style="margin-bottom:1.25rem;"><a href="/candidate/applications" style="font-size:0.875rem;font-weight:500;">&larr; Mes candidatures</a></div>
+<div class="row-between" style="margin-bottom:1.5rem;">
+  <div>
+    <h1 style="font-size:1.75rem;margin-bottom:0.375rem;">{{ job.title }}</h1>
+    {% set st = application.status|string %}
+    {% set state_class = 'state-success' if 'COMPLETED' in st else ('state-error' if 'ERROR' in st else ('state-accent' if 'PROCESSING' in st else 'state-warning')) %}
+    <div class="state-text {{ state_class }}">{{ status_label }}</div>
+  </div>
+  <a class="btn-ui btn-ui-primary" href="/candidate/applications/{{ application.id }}/result">Voir mes résultats</a>
+</div>
+<div class="two-col-grid">
+  <section class="surface stack-md">
+    <h2 style="font-size:1.125rem;margin:0;">Suivi du dossier</h2>
+    <ol style="margin:0;padding-left:1.25rem;display:grid;gap:0.625rem;font-size:0.875rem;">
+      {% if not status_events %}<li>{{ status_label }}</li>
+      {% else %}{% for event in status_events %}<li><span class="tabular" style="color:var(--ink-muted);">{{ event.created_at.strftime('%d/%m/%Y %H:%M') }}</span> <span class="meta-sep">·</span> <strong>{{ status_labels.get(event.to_status, event.to_status) }}</strong></li>{% endfor %}{% endif %}
+    </ol>
+  </section>
+  <section class="surface stack-md">
+    <h2 style="font-size:1.125rem;margin:0;">Pièces déposées</h2>
+    <ul style="margin:0;padding-left:1.25rem;display:grid;gap:0.5rem;font-size:0.875rem;">
+      {% if not documents %}<li style="color:var(--ink-muted);">Aucun document.</li>
+      {% else %}{% for document in documents %}<li><a href="/documents/{{ document.id }}" style="font-weight:600;">{{ document.original_name }}</a> <span class="meta-sep">·</span> <span class="tabular" style="color:var(--ink-muted);">{{ document.document_type }}</span></li>{% endfor %}{% endif %}
+    </ul>
+  </section>
+</div>
 {% endblock %}

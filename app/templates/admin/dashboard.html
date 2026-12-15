@@ -1,24 +1,51 @@
 {% extends "admin/base.html" %}
-{% block title %}Tableau de bord{% endblock %}
+{% block title %}Tableau de bord — TalentEval{% endblock %}
+{% block breadcrumb %}Tableau de bord{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">Tableau de bord</h1>
-<div class="row g-3 mb-4">
-  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted small">Candidatures réelles</div><div class="fs-2">{{ total }}</div></div></div></div>
-  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted small">Comptes candidats</div><div class="fs-2">{{ candidate_accounts }}</div></div></div></div>
-  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted small">Profils importés</div><div class="fs-2">{{ imported_profiles }}</div></div></div></div>
-  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted small">Offres publiées</div><div class="fs-2">{{ published_jobs }}</div></div></div></div>
-  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted small">Score moyen</div><div class="fs-2">{{ average|score }}</div></div></div></div>
-  <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted small">Revues humaines requises</div><div class="fs-2">{{ review_count }}</div></div></div></div>
-  {% for item in status_counts if item.label in ["En attente de traitement", "Erreur de traitement"] %}<div class="col-6 col-md-3"><div class="card h-100"><div class="card-body"><div class="text-muted small">{{ item.label }}</div><div class="fs-2">{{ item.count }}</div></div></div></div>{% endfor %}
+<div class="row-between" style="margin-bottom:1.5rem;">
+  <div><h1 style="font-size:1.75rem;margin-bottom:0.25rem;">Tableau de bord recruteur</h1><p style="margin:0;color:var(--ink-secondary);font-size:0.9375rem;">Vue synthétique des candidatures, scores d'adéquation et revues humaines requises.</p></div>
+  <div class="row-gap"><a class="btn-ui btn-ui-secondary" href="/admin/jobs">Gérer les offres</a><a class="btn-ui btn-ui-primary" href="/admin/applications">Voir les candidatures</a></div>
 </div>
-<div class="row g-4 mb-4">
-  <div class="col-12 col-lg-6"><h2 class="h5">Candidatures par statut</h2>
-    <table class="table table-sm"><tbody>{% for item in status_counts %}<tr><td>{{ item.label }}</td><td class="text-end">{{ item.count }}</td></tr>{% endfor %}</tbody></table></div>
-  <div class="col-12 col-lg-6"><h2 class="h5">Répartition des scores</h2>
-    {% for bucket in distribution %}<div class="d-flex align-items-center mb-1"><span class="me-2" style="width:4.5rem">{{ bucket.label }}</span><div class="progress flex-grow-1" role="progressbar" aria-label="Scores {{ bucket.label }}"><div class="progress-bar" style="width: {{ (bucket.count / max_bucket * 100)|round|int }}%"></div></div><span class="ms-2" style="width:2rem">{{ bucket.count }}</span></div>{% endfor %}</div>
+<section class="kpi-strip">
+  <div class="kpi-cell"><div class="kpi-label">Candidatures reçues</div><div class="kpi-value">{{ total }}</div></div>
+  <div class="kpi-cell"><div class="kpi-label">Offres publiées</div><div class="kpi-value">{{ published_jobs }}</div></div>
+  <div class="kpi-cell"><div class="kpi-label">Score moyen global</div><div class="kpi-value">{{ "%.1f"|format(average) if average is not none else "—" }}<span style="font-size:0.875rem;font-weight:500;color:var(--ink-muted);"> / 100</span></div></div>
+  <div class="kpi-cell"><div class="kpi-label">Revues humaines requises</div><div class="kpi-value" style="{{ 'color:var(--status-warning);' if review_count > 0 else '' }}">{{ review_count }}</div></div>
+</section>
+<div class="kpi-strip" style="margin-top:-0.75rem;">
+  {% for item in status_counts %}{% if item.label == "En attente de traitement" or item.label == "Erreur de traitement" %}<div class="kpi-cell"><div class="kpi-label">{{ item.label }}</div><div class="kpi-value" style="font-size:1.5rem;">{{ item.count }}</div></div>{% endif %}{% endfor %}
+  <div class="kpi-cell"><div class="kpi-label">Comptes candidats</div><div class="kpi-value" style="font-size:1.5rem;">{{ candidate_accounts }}</div></div>
+  <div class="kpi-cell"><div class="kpi-label">Profils importés</div><div class="kpi-value" style="font-size:1.5rem;">{{ imported_profiles }}</div></div>
 </div>
-<h2 class="h5">Par offre</h2>
-<div class="table-responsive"><table class="table table-sm align-middle"><thead><tr><th>Offre</th><th>Candidatures</th><th>En attente</th><th>Terminées</th><th>Erreurs</th><th>Score moyen</th><th>Meilleur</th><th></th></tr></thead><tbody>
-{% for row in per_job %}<tr><td>{{ row.job.title }}</td><td>{{ row.applications }}</td><td>{{ row.pending }}</td><td>{{ row.completed }}</td><td>{{ row.errors }}</td><td>{{ row.average|score }}</td><td>{{ row.best|score }}</td><td><a href="/admin/jobs/{{ row.job.id }}/ranking">Classement</a></td></tr>{% else %}<tr><td colspan="8">Aucune offre.</td></tr>{% endfor %}
-</tbody></table></div>
+<div class="two-col-grid" style="margin-bottom:1.75rem;">
+  <section class="surface-flush">
+    <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border-hairline);"><h2 style="font-size:1.0625rem;margin:0;">Candidatures par statut</h2></div>
+    <table class="data-table"><thead><tr><th>Statut</th><th class="num-col">Effectif</th></tr></thead><tbody>{% for item in status_counts %}<tr><td>{{ item.label }}</td><td class="num-col">{{ item.count }}</td></tr>{% endfor %}</tbody></table>
+  </section>
+  <section class="surface stack-md">
+    <h2 style="font-size:1.0625rem;margin:0;">Répartition des scores</h2>
+    <div class="stack-sm">
+      {% for bucket in distribution %}
+      {% set pct = ((bucket.count / max_bucket) * 100) | round | int if max_bucket else 0 %}
+      <div style="display:grid;grid-template-columns:56px minmax(0,1fr) 36px;align-items:center;gap:0.75rem;">
+        <span class="tabular" style="font-size:0.8125rem;color:var(--ink-secondary);font-weight:500;">{{ bucket.label }}</span>
+        <div class="score-bar-track"><div class="score-bar-fill" style="width:{{ pct }}%;"></div></div>
+        <span class="tabular" style="text-align:right;font-size:0.8125rem;font-weight:600;">{{ bucket.count }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+<section class="surface-flush">
+  <div class="row-between" style="padding:1rem 1.25rem;border-bottom:1px solid var(--border-hairline);"><h2 style="font-size:1.0625rem;margin:0;">Performance par offre</h2><span class="tabular" style="font-size:0.8125rem;color:var(--ink-muted);">{{ per_job|length }} offre(s)</span></div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>Offre</th><th class="num-col">Candidatures</th><th class="num-col">En attente</th><th class="num-col">Terminées</th><th class="num-col">Erreurs</th><th class="num-col">Score moyen</th><th class="num-col">Meilleur</th><th style="text-align:right;">Classement</th></tr></thead>
+      <tbody>
+        {% if not per_job %}<tr><td colspan="8" style="color:var(--ink-muted);">Aucune offre enregistrée.</td></tr>
+        {% else %}{% for row in per_job %}<tr><td style="font-weight:600;">{{ row.job.title }}</td><td class="num-col">{{ row.applications }}</td><td class="num-col">{{ row.pending }}</td><td class="num-col">{{ row.completed }}</td><td class="num-col" style="{{ 'color:var(--status-error);font-weight:600;' if row.errors > 0 else '' }}">{{ row.errors }}</td><td class="num-col">{{ "%.1f"|format(row.average) if row.average is not none else "—" }}</td><td class="num-col" style="font-weight:600;">{{ "%.1f"|format(row.best) if row.best is not none else "—" }}</td><td style="text-align:right;white-space:nowrap;"><a href="/admin/jobs/{{ row.job.id }}/ranking" style="font-weight:600;">Classement</a></td></tr>{% endfor %}{% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

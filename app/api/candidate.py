@@ -61,7 +61,21 @@ def candidate_home(
     user: User = Depends(require_candidate),
     db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    return _page(request, "candidate/home.html", user=user)
+    user_apps = (
+        db.execute(select(Application).where(Application.candidate_id == user.id)).scalars().all()
+    )
+    return _page(
+        request,
+        "candidate/home.html",
+        user=user,
+        applications_count=len(user_apps),
+        pending_count=sum(
+            1 for application in user_apps if application.status == ApplicationStatus.PENDING
+        ),
+        completed_count=sum(
+            1 for application in user_apps if application.status == ApplicationStatus.COMPLETED
+        ),
+    )
 
 
 @router.get("/profile", response_class=HTMLResponse)

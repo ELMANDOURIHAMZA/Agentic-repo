@@ -1,28 +1,50 @@
 {% extends "public/base.html" %}
-{% block title %}Offres publiées{% endblock %}
+{% block title %}Offres publiées — TalentEval{% endblock %}
 {% block content %}
-<h1 class="mb-4">Offres publiées</h1>
-<form class="row g-2 mb-4" method="get" action="/">
-  <div class="col-12 col-md-9">
-    <label class="visually-hidden" for="job-search">Titre, compétence ou localisation</label>
-    <input class="form-control" id="job-search" name="q" value="{{ q }}" placeholder="Titre, compétence ou localisation">
+<section class="hero-band">
+  <div class="hero-kicker">Recrutement transparent</div>
+  <h1 class="hero-title">Offres d'emploi ouvertes</h1>
+  <p class="hero-subtitle">Consultez les postes disponibles, vérifiez les compétences attendues et déposez votre dossier complet en ligne.</p>
+  <form class="search-bar" method="get" action="/">
+    <label class="skip-link" for="job-search">Titre, compétence ou localisation</label>
+    <input class="input-ui" id="job-search" name="q" value="{{ q or '' }}" placeholder="Rechercher par titre, compétence (Python, SQL…) ou ville">
+    <button class="btn-ui btn-ui-primary" type="submit">Rechercher</button>
+    {% if q %}<a class="btn-ui btn-ui-secondary" href="/">Réinitialiser</a>{% endif %}
+  </form>
+</section>
+<div class="row-between" style="margin-bottom:1rem;">
+  <div class="meta-line">
+    <strong style="color:var(--ink-primary);">{{ jobs|length }}</strong><span>offre(s) affichée(s)</span>
+    {% if q %}<span class="meta-sep">·</span><span>filtre « {{ q }} »</span>{% endif %}
   </div>
-  <div class="col-12 col-md-3"><button class="btn btn-primary w-100">Rechercher</button></div>
-</form>
-{% for job in jobs %}
-<article class="card mb-3">
-  <div class="card-body">
-    <h2 class="h4"><a href="/jobs/{{ job.id }}">{{ job.title }}</a></h2>
-    <p class="text-muted">{{ job.location or "Localisation non précisée" }}</p>
-    <p>{{ job.description[:240] }}{% if job.description|length > 240 %}…{% endif %}</p>
+</div>
+{% if not jobs %}
+  <div class="surface" style="text-align:center;padding:3rem 1.5rem;">
+    <h2 style="font-size:1.25rem;margin-bottom:0.5rem;">Aucune offre publiée ne correspond à votre recherche</h2>
+    <p style="color:var(--ink-secondary);margin-bottom:1.25rem;">Essayez un autre mot-clé ou réinitialisez les filtres.</p>
+    <a class="btn-ui btn-ui-secondary" href="/">Afficher toutes les offres</a>
   </div>
-</article>
-{% else %}<p>Aucune offre publiée ne correspond à votre recherche.</p>{% endfor %}
-{% if total_pages > 1 %}
-<nav aria-label="Pagination"><ul class="pagination">
-  {% for number in range(1, total_pages + 1) %}
-  <li class="page-item {% if number == page %}active{% endif %}"><a class="page-link" href="/?q={{ q|urlencode }}&page={{ number }}">{{ number }}</a></li>
-  {% endfor %}
-</ul></nav>
+{% else %}
+  <div class="job-list">
+    {% for job in jobs %}
+    <article class="job-row">
+      <div style="min-width:0;flex:1;">
+        <h2 class="job-row-title"><a href="/jobs/{{ job.id }}">{{ job.title }}</a></h2>
+        <div class="meta-line">
+          <span>{{ job.location or "Localisation non précisée" }}</span><span class="meta-sep">·</span>
+          <span class="tabular">{{ job.required_experience_years }} an(s) d'expérience</span><span class="meta-sep">·</span>
+          <span>{{ job.required_degree or "Diplôme non exigé" }}</span>
+        </div>
+        <p class="job-row-desc">{{ job.description[:240] }}{% if job.description|length > 240 %}…{% endif %}</p>
+        {% if job.required_skills %}<div class="meta-line"><span style="color:var(--ink-secondary);font-weight:600;">Compétences :</span><span>{{ job.required_skills | join(" · ") }}</span></div>{% endif %}
+      </div>
+      <div style="flex-shrink:0;"><a class="btn-ui btn-ui-secondary" href="/jobs/{{ job.id }}">Consulter l'offre</a></div>
+    </article>
+    {% endfor %}
+  </div>
+{% endif %}
+{% set num_pages = total_pages if total_pages is defined else (pages if pages is defined else 1) %}
+{% if num_pages > 1 %}
+<nav aria-label="Pagination"><ul class="pagination-bar">{% for number in range(1, num_pages + 1) %}<li><a class="page-btn {{ 'is-active' if number == page else '' }}" href="/?q={{ (q or '') | urlencode }}&page={{ number }}">{{ number }}</a></li>{% endfor %}</ul></nav>
 {% endif %}
 {% endblock %}

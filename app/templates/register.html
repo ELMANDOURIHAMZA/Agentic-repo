@@ -2,28 +2,60 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Inscription</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <title>Inscription — TalentEval</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="/static/styles.css" rel="stylesheet">
 </head>
-<body class="bg-light">
-<main class="container py-5" style="max-width: 480px">
-  <a class="d-block mb-3 text-decoration-none" href="/">&larr; Offres d'emploi</a>
-  <div class="card shadow-sm"><div class="card-body p-4">
-    <h1 class="h4 mb-3">Inscription candidat</h1>
-    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
-    <form method="post" action="/register" class="vstack gap-3">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <input type="hidden" name="next" value="{{ next }}">
-      <div class="row g-2">
-        <div class="col-6"><label class="form-label" for="first_name">Prénom</label><input class="form-control" id="first_name" name="first_name" required></div>
-        <div class="col-6"><label class="form-label" for="last_name">Nom</label><input class="form-control" id="last_name" name="last_name" required></div>
-      </div>
-      <div><label class="form-label" for="email">Email</label><input class="form-control" id="email" type="email" name="email" required autocomplete="email"></div>
-      <div><label class="form-label" for="password">Mot de passe</label><input class="form-control" id="password" type="password" name="password" required minlength="12" autocomplete="new-password"><div class="form-text">12 caractères minimum, avec majuscule, minuscule, chiffre et symbole.</div></div>
-      <button class="btn btn-primary" type="submit">S'inscrire</button>
-    </form>
-    <p class="mt-3 mb-0 small">Déjà inscrit ? <a href="/login?next={{ next|urlencode }}">Se connecter</a></p>
-  </div></div>
-</main>
+<body>
+<div class="auth-shell">
+  <aside class="auth-aside">
+    <div><a class="brand-mark" href="/" style="color:#ffffff;">TalentEval</a></div>
+    <div style="max-width:42ch;">
+      <h1 style="font-size:clamp(1.75rem,3vw,2.5rem);line-height:1.15;margin-bottom:1rem;">Créez votre espace candidat en quelques instants.</h1>
+      <p style="color:#cbd5e1;font-size:0.9375rem;margin-bottom:2rem;">Suivez l'avancement de vos candidatures en temps réel et consultez le détail des compétences identifiées dès la fin de l'analyse.</p>
+    </div>
+    <div style="font-size:0.8125rem;color:#94a3b8;">Vos pièces justificatives restent protégées et accessibles uniquement aux personnes autorisées.</div>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-card">
+      <div class="row-between" style="margin-bottom:1.25rem;"><a href="/" style="font-size:0.875rem;font-weight:500;">&larr; Offres d'emploi</a></div>
+      <h2 style="font-size:1.5rem;margin-bottom:0.375rem;">Inscription candidat</h2>
+      <p style="color:var(--ink-secondary);font-size:0.875rem;margin-bottom:1.5rem;">Renseignez vos informations pour postuler aux offres publiées.</p>
+      {% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+      <form method="post" action="/register" class="stack-md">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="next" value="{{ next or '/' }}">
+        <div class="two-col-grid" style="gap:0.75rem;">
+          <div class="field-group"><label class="field-label" for="first_name">Prénom</label><input class="input-ui" id="first_name" name="first_name" required maxlength="100"></div>
+          <div class="field-group"><label class="field-label" for="last_name">Nom</label><input class="input-ui" id="last_name" name="last_name" required maxlength="100"></div>
+        </div>
+        <div class="field-group"><label class="field-label" for="email">Email</label><input class="input-ui" id="email" type="email" name="email" required autocomplete="email"></div>
+        <div class="field-group">
+          <label class="field-label" for="password">Mot de passe</label>
+          <input class="input-ui" id="password" type="password" name="password" required minlength="12" autocomplete="new-password">
+          <div class="meta-line" id="pw-checks" style="margin-top:0.25rem;">
+            <span id="chk-len">12+ car.</span><span class="meta-sep">·</span><span id="chk-up">Majuscule</span><span class="meta-sep">·</span><span id="chk-low">Minuscule</span><span class="meta-sep">·</span><span id="chk-num">Chiffre</span><span class="meta-sep">·</span><span id="chk-sym">Symbole</span>
+          </div>
+        </div>
+        <button class="btn-ui btn-ui-primary" type="submit" style="width:100%;">S'inscrire</button>
+      </form>
+      <p style="margin:1.25rem 0 0;font-size:0.875rem;color:var(--ink-secondary);">Déjà inscrit ? <a href="/login?next={{ (next or '/') | urlencode }}">Se connecter</a></p>
+    </div>
+  </main>
+</div>
+<script>
+const pwInput = document.getElementById("password");
+const rules = [["chk-len", (v) => v.length >= 12], ["chk-up", (v) => /[A-Z]/.test(v)], ["chk-low", (v) => /[a-z]/.test(v)], ["chk-num", (v) => /\d/.test(v)], ["chk-sym", (v) => /[^A-Za-z\d]/.test(v)]];
+pwInput.addEventListener("input", () => {
+  const val = pwInput.value;
+  for (const [id, fn] of rules) {
+    const el = document.getElementById(id);
+    el.style.color = fn(val) ? "var(--status-success)" : "var(--ink-muted)";
+    el.style.fontWeight = fn(val) ? "600" : "400";
+  }
+});
+</script>
 </body>
 </html>

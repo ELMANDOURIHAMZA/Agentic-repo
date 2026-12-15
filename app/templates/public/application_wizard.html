@@ -1,50 +1,44 @@
 {% extends "public/base.html" %}
 {% block title %}Candidature - {{ job.title }}{% endblock %}
 {% block content %}
-<h1>Candidature : {{ job.title }}</h1>
-<ol class="mb-4">
-  <li>Compte connecté</li><li>Profil</li><li>Documents</li><li>Vérification</li><li>Confirmation</li>
-</ol>
-{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-<form id="application-form" method="post" action="/jobs/{{ job.id }}/apply/confirm" enctype="multipart/form-data" class="vstack gap-3">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <fieldset><legend>Profil candidat</legend>
-    <label class="form-label" for="first_name">Prénom</label>
-    <input class="form-control mb-2" id="first_name" name="first_name" value="{{ first_name }}" placeholder="Prénom" required maxlength="100">
-    <label class="form-label" for="last_name">Nom</label>
-    <input class="form-control mb-2" id="last_name" name="last_name" value="{{ last_name }}" placeholder="Nom" required maxlength="100">
-    <label class="form-label" for="phone">Téléphone (facultatif)</label>
-    <input class="form-control" id="phone" name="phone" value="{{ phone }}" placeholder="Téléphone" maxlength="30">
-  </fieldset>
-  <fieldset><legend>Documents obligatoires</legend>
-    <label class="form-label" for="cv">CV (PDF ou DOCX)</label>
-    <input class="form-control mb-2" id="cv" type="file" name="cv" accept=".pdf,.docx" required>
-    <label class="form-label" for="diploma">Diplôme (PDF ou DOCX)</label>
-    <input class="form-control mb-2" id="diploma" type="file" name="diploma" accept=".pdf,.docx" required>
-    <label class="form-label" for="cin">CIN (PDF, JPG ou PNG)</label>
-    <input class="form-control" id="cin" type="file" name="cin" accept=".pdf,.jpg,.jpeg,.png" required>
-  </fieldset>
-  <div class="alert alert-info" role="note">
-    La vérification ci-dessous est une prévisualisation avant envoi. Les types, signatures et tailles des fichiers seront contrôlés à nouveau par le serveur lors de la confirmation.
-  </div>
-  <button class="btn btn-outline-primary" id="review-button" type="button" hidden>Vérifier les informations et documents</button>
-  <section id="review-panel" class="card" hidden aria-live="polite">
-    <div class="card-body">
-      <h2 class="h5" tabindex="-1">Vérifier votre dossier</h2>
-      <p class="mb-1"><strong>Candidat :</strong> <span id="review-name"></span></p>
-      <ul id="review-files" class="mb-3"></ul>
-      <p class="small text-muted">Confirmez uniquement si le profil et les trois documents sélectionnés sont corrects.</p>
-      <button class="btn btn-primary" id="confirm-button" type="submit" disabled>Confirmer ma candidature</button>
-    </div>
-  </section>
-  <noscript>
-    <div class="alert alert-warning" role="note">
-      JavaScript est désactivé. Vérifiez le profil et les fichiers dans ce formulaire ;
-      le bouton ci-dessous enverra définitivement votre candidature.
-    </div>
-    <button class="btn btn-primary" type="submit">Confirmer ma candidature</button>
-  </noscript>
-</form>
+<div style="max-width:820px;margin:0 auto;">
+  <div style="margin-bottom:1.25rem;"><a href="/jobs/{{ job.id }}" style="font-size:0.875rem;font-weight:500;">&larr; Retour à l'offre</a></div>
+  <h1 style="font-size:clamp(1.5rem,2.6vw,2rem);margin-bottom:1.25rem;">Candidature : {{ job.title }}</h1>
+  <ol class="stepper" id="wizard-stepper">
+    <li class="stepper-item is-done">1. Compte connecté</li>
+    <li class="stepper-item is-active" data-step="profile">2. Profil</li>
+    <li class="stepper-item" data-step="docs">3. Documents</li>
+    <li class="stepper-item" data-step="review">4. Vérification</li>
+    <li class="stepper-item" data-step="confirm">5. Confirmation</li>
+  </ol>
+  {% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+  <form id="application-form" method="post" action="/jobs/{{ job.id }}/apply/confirm" enctype="multipart/form-data" class="stack-lg">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <section class="surface stack-md">
+      <h2 style="font-size:1.125rem;margin:0;">Informations du candidat</h2>
+      <div class="two-col-grid" style="gap:1rem;">
+        <div class="field-group"><label class="field-label" for="first_name">Prénom</label><input class="input-ui" id="first_name" name="first_name" value="{{ first_name or (user.first_name if user else '') }}" required maxlength="100"></div>
+        <div class="field-group"><label class="field-label" for="last_name">Nom</label><input class="input-ui" id="last_name" name="last_name" value="{{ last_name or (user.last_name if user else '') }}" required maxlength="100"></div>
+      </div>
+      <div class="field-group"><label class="field-label" for="phone">Téléphone (facultatif)</label><input class="input-ui" id="phone" name="phone" value="{{ phone or (user.phone if user and user.phone else '') }}" placeholder="+212600000000" maxlength="30"></div>
+    </section>
+    <section class="surface stack-md">
+      <div><h2 style="font-size:1.125rem;margin-bottom:0.25rem;">Pièces justificatives obligatoires</h2><p style="font-size:0.875rem;color:var(--ink-secondary);margin:0;">Déposez les trois documents ci-dessous.</p></div>
+      <div class="field-group"><span class="field-label">CV (PDF ou DOCX)</span><label class="dropzone" for="cv" data-dropzone="cv"><div><div style="font-weight:600;font-size:0.875rem;" data-label-for="cv">Cliquez ou déposez votre CV</div><div class="field-hint" data-meta-for="cv">Formats acceptés : .pdf, .docx</div></div><span class="btn-ui btn-ui-secondary btn-ui-sm">Parcourir</span><input id="cv" type="file" name="cv" accept=".pdf,.docx" required></label></div>
+      <div class="field-group"><span class="field-label">Diplôme (PDF ou DOCX)</span><label class="dropzone" for="diploma" data-dropzone="diploma"><div><div style="font-weight:600;font-size:0.875rem;" data-label-for="diploma">Cliquez ou déposez votre diplôme</div><div class="field-hint" data-meta-for="diploma">Formats acceptés : .pdf, .docx</div></div><span class="btn-ui btn-ui-secondary btn-ui-sm">Parcourir</span><input id="diploma" type="file" name="diploma" accept=".pdf,.docx" required></label></div>
+      <div class="field-group"><span class="field-label">CIN (PDF, JPG ou PNG)</span><label class="dropzone" for="cin" data-dropzone="cin"><div><div style="font-weight:600;font-size:0.875rem;" data-label-for="cin">Cliquez ou déposez votre CIN</div><div class="field-hint" data-meta-for="cin">Formats acceptés : .pdf, .jpg, .jpeg, .png</div></div><span class="btn-ui btn-ui-secondary btn-ui-sm">Parcourir</span><input id="cin" type="file" name="cin" accept=".pdf,.jpg,.jpeg,.png" required></label></div>
+    </section>
+    <div class="row-between"><button class="btn-ui btn-ui-secondary" id="review-button" type="button" hidden>Vérifier les informations et documents</button></div>
+    <section id="review-panel" class="surface stack-md" hidden aria-live="polite">
+      <h2 style="font-size:1.125rem;margin:0;" tabindex="-1">Vérification finale du dossier</h2>
+      <p style="margin:0;font-size:0.9375rem;"><strong>Candidat :</strong> <span id="review-name"></span></p>
+      <ul id="review-files" style="margin:0;padding-left:1.25rem;font-size:0.875rem;color:var(--ink-secondary);"></ul>
+      <div class="notice notice-info" style="margin:0;">Confirmez uniquement si le profil et les trois documents sélectionnés sont exacts. Aucun traitement automatisé ne démarre sans action du recruteur.</div>
+      <div><button class="btn-ui btn-ui-primary" id="confirm-button" type="submit" disabled>Confirmer ma candidature</button></div>
+    </section>
+    <noscript><div class="notice notice-warning" role="note">JavaScript est désactivé. Vérifiez le profil et les fichiers avant d'envoyer.</div><button class="btn-ui btn-ui-primary" type="submit">Confirmer ma candidature</button><span hidden>le bouton ci-dessous enverra définitivement</span></noscript>
+  </form>
+</div>
 <script>
 (() => {
   const form = document.getElementById("application-form");
@@ -53,35 +47,34 @@
   const confirmButton = document.getElementById("confirm-button");
   const nameOutput = document.getElementById("review-name");
   const filesOutput = document.getElementById("review-files");
-  const fileInputs = ["cv", "diploma", "cin"].map((name) => form.elements.namedItem(name));
+  const fileInputs = ["cv", "diploma", "cin"].map((n) => form.elements.namedItem(n));
+  const stepDocs = document.querySelector('[data-step="docs"]');
+  const stepReview = document.querySelector('[data-step="review"]');
   reviewButton.hidden = false;
-
-  function clearReview() {
-    reviewPanel.hidden = true;
-    confirmButton.disabled = true;
+  function updateDropzone(input) {
+    const zone = document.querySelector(`[data-dropzone="${input.name}"]`);
+    const label = document.querySelector(`[data-label-for="${input.name}"]`);
+    const meta = document.querySelector(`[data-meta-for="${input.name}"]`);
+    const file = input.files && input.files[0];
+    if (file) { zone.classList.add("has-file"); label.textContent = file.name; meta.textContent = `Sélectionné · ${(file.size / (1024 * 1024)).toFixed(2)} Mo`; }
+    else { zone.classList.remove("has-file"); }
+    if (fileInputs.every((el) => el.files && el.files[0])) stepDocs.classList.add("is-done");
   }
-
+  function clearReview() { reviewPanel.hidden = true; confirmButton.disabled = true; stepReview.classList.remove("is-active"); }
   form.addEventListener("input", clearReview);
-  form.addEventListener("change", clearReview);
-
+  form.addEventListener("change", (e) => { clearReview(); if (e.target && e.target.type === "file") updateDropzone(e.target); });
   reviewButton.addEventListener("click", () => {
     if (!form.reportValidity()) return;
-    const firstName = form.elements.namedItem("first_name").value.trim();
-    const lastName = form.elements.namedItem("last_name").value.trim();
-    nameOutput.textContent = firstName + " " + lastName;
+    nameOutput.textContent = form.elements.namedItem("first_name").value.trim() + " " + form.elements.namedItem("last_name").value.trim();
     filesOutput.replaceChildren();
     for (const input of fileInputs) {
-      const file = input.files && input.files[0];
-      if (!file) return;
+      const file = input.files && input.files[0]; if (!file) return;
       const item = document.createElement("li");
-      const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-      item.textContent = input.name.toUpperCase() + " : " + file.name + " (" + sizeMb + " Mo)";
+      item.textContent = input.name.toUpperCase() + " : " + file.name + " (" + (file.size / (1024 * 1024)).toFixed(2) + " Mo)";
       filesOutput.appendChild(item);
     }
-    reviewPanel.hidden = false;
-    confirmButton.disabled = false;
-    reviewPanel.scrollIntoView({behavior: "smooth", block: "nearest"});
-    reviewPanel.querySelector("h2").focus();
+    stepReview.classList.add("is-active"); reviewPanel.hidden = false; confirmButton.disabled = false;
+    reviewPanel.scrollIntoView({ behavior: "smooth", block: "nearest" }); reviewPanel.querySelector("h2").focus();
   });
 })();
 </script>

@@ -1,6 +1,8 @@
 from fastapi import FastAPI, Request, status
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+
 
 from app.api.admin_applications import router as admin_applications_router
 from app.api.admin_dashboard import router as admin_dashboard_router
@@ -14,6 +16,7 @@ from app.security.request_limits import RequestSizeLimitMiddleware
 from app.services.presentation import criterion_label, format_score, severity_label
 
 app = FastAPI(title="Agentic AI Recruitment Platform", version="0.1.0")
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
 app.state.templates = Jinja2Templates(directory="app/templates")
 app.state.templates.env.filters["criterion_label"] = criterion_label
 app.state.templates.env.filters["score"] = format_score

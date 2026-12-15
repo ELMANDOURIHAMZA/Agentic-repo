@@ -1,24 +1,39 @@
 {% extends "public/base.html" %}
-{% block title %}{{ job.title }}{% endblock %}
+{% block title %}{{ job.title }} — TalentEval{% endblock %}
 {% block content %}
-<article>
-  <h1>{{ job.title }}</h1>
-  <p class="text-muted">{{ job.location or "Localisation non précisée" }}</p>
-  <p>{{ job.description }}</p>
-  <dl class="row">
-    <dt class="col-sm-3">Diplôme demandé</dt><dd class="col-sm-9">{{ job.required_degree or "Non précisé" }}</dd>
-    <dt class="col-sm-3">Expérience</dt><dd class="col-sm-9">{{ job.required_experience_years }} an(s)</dd>
-    <dt class="col-sm-3">Compétences obligatoires</dt><dd class="col-sm-9">{{ job.required_skills|join(", ") or "Aucune" }}</dd>
-    <dt class="col-sm-3">Compétences souhaitées</dt><dd class="col-sm-9">{{ job.preferred_skills|join(", ") or "Aucune" }}</dd>
-    <dt class="col-sm-3">Certifications obligatoires</dt><dd class="col-sm-9">{{ job.required_certifications|join(", ") or "Aucune" }}</dd>
-    <dt class="col-sm-3">Langues</dt><dd class="col-sm-9">{{ job.languages|join(", ") or "Non précisées" }}</dd>
-  </dl>
-  {% if user and user.role.value == "candidate" %}
-    <a class="btn btn-primary" href="/jobs/{{ job.id }}/apply">Postuler</a>
-  {% elif not user %}
-    <a class="btn btn-primary" href="/login?next=/jobs/{{ job.id }}/apply">Postuler</a>
-  {% else %}
-    <p class="alert alert-info" role="note">La candidature est réservée aux comptes candidats.</p>
-  {% endif %}
-</article>
+<div style="margin-bottom:1.25rem;"><a href="/" style="font-size:0.875rem;font-weight:500;">&larr; Retour aux offres</a></div>
+<div class="detail-grid">
+  <article class="surface stack-lg">
+    <div>
+      <div class="meta-line" style="margin-bottom:0.5rem;"><span>{{ job.location or "Localisation non précisée" }}</span><span class="meta-sep">·</span><span class="tabular">{{ job.required_experience_years }} an(s) d'expérience</span></div>
+      <h1 style="font-size:clamp(1.625rem,3vw,2.25rem);margin-bottom:0.75rem;">{{ job.title }}</h1>
+      <p style="color:var(--ink-secondary);margin:0;white-space:pre-line;">{{ job.description }}</p>
+    </div>
+    <hr class="hairline-divider" style="margin:0;">
+    <div>
+      <h2 style="font-size:1.125rem;margin-bottom:1rem;">Critères du poste</h2>
+      <dl class="spec-list">
+        <dt>Diplôme demandé</dt><dd>{{ job.required_degree or "Non précisé" }}</dd>
+        <dt>Expérience minimale</dt><dd class="tabular">{{ job.required_experience_years }} an(s)</dd>
+        <dt>Compétences obligatoires</dt><dd>{{ (job.required_skills or []) | join(" · ") or "Aucune" }}</dd>
+        <dt>Compétences souhaitées</dt><dd>{{ (job.preferred_skills or []) | join(" · ") or "Aucune" }}</dd>
+        <dt>Certifications obligatoires</dt><dd>{{ (job.required_certifications or []) | join(" · ") or "Aucune" }}</dd>
+        <dt>Langues</dt><dd>{{ (job.languages or []) | join(" · ") or "Non précisées" }}</dd>
+        {% if job.other_requirements %}<dt>Autres exigences</dt><dd>{{ job.other_requirements }}</dd>{% endif %}
+      </dl>
+    </div>
+  </article>
+  <aside class="surface stack-md" style="position:sticky;top:88px;">
+    <h2 style="font-size:1.125rem;margin:0;">Déposer une candidature</h2>
+    <p style="font-size:0.875rem;color:var(--ink-secondary);margin:0;">Préparez votre CV, votre diplôme (PDF ou DOCX) et votre pièce d'identité (PDF, JPG ou PNG).</p>
+    {% if user and user.role == "candidate" %}
+      <a class="btn-ui btn-ui-primary" href="/jobs/{{ job.id }}/apply" style="width:100%;">Postuler à cette offre</a>
+    {% elif not user %}
+      <a class="btn-ui btn-ui-primary" href="/login?next=/jobs/{{ job.id }}/apply" style="width:100%;">Se connecter pour postuler</a>
+      <a class="btn-ui btn-ui-secondary" href="/register?next=/jobs/{{ job.id }}/apply" style="width:100%;">Créer un compte candidat</a>
+    {% else %}
+      <div class="notice notice-info" role="note" style="margin:0;">La candidature est réservée aux comptes candidats.</div>
+    {% endif %}
+  </aside>
+</div>
 {% endblock %}
