@@ -1,75 +1,113 @@
 {% extends "admin/base.html" %}
-{% block title %}Détail candidature{% endblock %}
+{% block title %}Détail candidature — TalentEval{% endblock %}
+{% block breadcrumb %}Candidatures / Dossier #{{ application.id }}{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Détail de la candidature</h1>
-  {% if analysis %}<a class="btn btn-outline-dark" href="/admin/applications/{{ application.id }}/report.pdf">Exporter le rapport (PDF)</a>{% endif %}
+{% set st = application.status|string %}
+{% set status_cls = 'state-success' if 'COMPLETED' in st else ('state-error' if 'ERROR' in st else ('state-accent' if 'PROCESSING' in st else 'state-warning')) %}
+{% set doc_labels = {'conforme': 'Conforme', 'incoherent': 'Incohérent', 'illisible': 'Illisible', 'non_verifiable': 'Non vérifiable', 'manquant': 'Manquant'} %}
+<div class="row-between" style="margin-bottom:1.25rem;">
+  <a href="/admin/applications" style="font-size:0.875rem;font-weight:500;">&larr; Retour aux candidatures</a>
+  <div class="row-gap">
+    <a class="btn-ui btn-ui-secondary btn-ui-sm" href="/admin/jobs/{{ job.id }}/ranking">Classement de l'offre</a>
+    {% if analysis %}<a class="btn-ui btn-ui-dark btn-ui-sm" href="/admin/applications/{{ application.id }}/report.pdf">Exporter le rapport (PDF)</a>{% endif %}
+  </div>
 </div>
-<div class="card mb-3"><div class="card-body">
-  <p class="mb-1"><strong>Candidat :</strong> {{ candidate.first_name }} {{ candidate.last_name }} — {{ candidate.email }}</p>
-  <p class="mb-1"><strong>Poste :</strong> {{ job.title }}</p>
-  <p class="mb-0"><strong>Statut :</strong> <span class="badge text-bg-secondary" id="status-value">{{ status_label }}</span></p>
-  <p class="mb-0 small" id="progress-line"{% if not progress.running %} hidden{% endif %}><strong>Agent en cours :</strong> <span id="progress-current">{{ progress.current_labels|join(" + ") or "finalisation" }}</span> — étapes terminées : <span id="progress-done">{{ progress.completed|length }}</span>/5</p>
-</div></div>
-{% if application.status.value == "ERROR" %}<div class="alert alert-danger">{{ application.error_message }}</div><form method="post" action="/admin/applications/{{ application.id }}/retry"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-warning">Relancer</button></form>{% elif application.status.value == "PENDING" %}<form method="post" action="/admin/applications/process"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="application_ids" value="{{ application.id }}"><button class="btn btn-primary">Lancer le traitement</button></form>{% endif %}
-<h2 class="h4 mt-4">Documents</h2><ul>{% for document in documents %}<li><a href="/documents/{{ document.id }}">{{ document.original_name }}</a></li>{% endfor %}</ul>
-{% set doc_labels = {"conforme": "Conforme", "incoherent": "Incohérent", "illisible": "Illisible", "non_verifiable": "Non vérifiable", "manquant": "Manquant"} %}
-{% if verification and verification.data.document_status %}<p><strong>Statut des justificatifs :</strong>
-{% for kind, value in verification.data.document_status.items() %}<span class="badge {% if value == 'conforme' %}text-bg-success{% elif value == 'incoherent' %}text-bg-danger{% else %}text-bg-warning{% endif %} me-1">{{ "Diplôme" if kind == "diploma" else "CIN" }} : {{ doc_labels.get(value, value) }}</span>{% endfor %}</p>{% endif %}
-<h2 class="h4 mt-4">Historique des statuts</h2>
-<ol class="small">{% for event in status_events %}<li>{{ event.created_at.strftime("%d/%m/%Y %H:%M:%S") }} — {% if event.from_status %}{{ status_labels.get(event.from_status, event.from_status) }} → {% endif %}<strong>{{ status_labels.get(event.to_status, event.to_status) }}</strong>{% if event.note %} <span class="text-muted">({{ event.note }})</span>{% endif %}</li>{% else %}<li>Aucun historique.</li>{% endfor %}</ol>
-<div class="row g-3 mt-2">
-  <div class="col-12 col-lg-6"><div class="card h-100"><div class="card-body">
-    <h2 class="h5">Exigences structurées (Agent 1)</h2>
-    {% if requirements %}<dl class="row small mb-0">
-      <dt class="col-5">Diplôme exigé</dt><dd class="col-7">{{ requirements.required_degree or "Non exigé" }}</dd>
-      <dt class="col-5">Expérience minimale</dt><dd class="col-7">{{ requirements.minimum_experience_years|score }} an(s)</dd>
-      <dt class="col-5">Compétences obligatoires</dt><dd class="col-7">{{ requirements.required_skills|join(", ") or "—" }}</dd>
-      <dt class="col-5">Compétences souhaitées</dt><dd class="col-7">{{ requirements.preferred_skills|join(", ") or "—" }}</dd>
-      <dt class="col-5">Certifications</dt><dd class="col-7">{{ requirements.required_certifications|join(", ") or "—" }}</dd>
-      <dt class="col-5">Langues</dt><dd class="col-7">{{ requirements.languages|join(", ") or "—" }}</dd>
-    </dl>{% else %}<p class="text-muted mb-0">Pas encore structurées.</p>{% endif %}
-  </div></div></div>
-  <div class="col-12 col-lg-6"><div class="card h-100"><div class="card-body">
-    <h2 class="h5">Profil extrait du CV (Agent 2)</h2>
-    {% if profile %}<dl class="row small mb-0">
-      <dt class="col-5">Diplômes</dt><dd class="col-7">{{ profile.diplomas|join(", ") or "—" }}</dd>
-      <dt class="col-5">Formation</dt><dd class="col-7">{{ profile.education|join(" ; ") or "—" }}</dd>
-      <dt class="col-5">Compétences</dt><dd class="col-7">{{ profile.skills|join(", ") or "—" }}</dd>
-      <dt class="col-5">Certifications</dt><dd class="col-7">{{ profile.certifications|join(", ") if profile.certifications else "—" }}</dd>
-      <dt class="col-5">Langues</dt><dd class="col-7">{{ profile.languages|join(", ") or "—" }}</dd>
-      <dt class="col-5">Expériences</dt><dd class="col-7"><ul class="ps-3 mb-0">{% for exp in profile.experiences %}<li>{{ exp.position }} — {{ exp.employer }}{% if exp.period_text %} ({{ exp.period_text }}){% elif exp.duration_months %} ({{ exp.duration_months }} mois déclarés){% endif %}</li>{% else %}<li>—</li>{% endfor %}</ul></dd>
-    </dl>{% else %}<p class="text-muted mb-0">Pas encore extrait.</p>{% endif %}
-  </div></div></div>
-</div>
+<section class="surface stack-md" style="margin-bottom:1.5rem;">
+  <div class="row-between" style="align-items:flex-start;">
+    <div>
+      <h1 style="font-size:1.75rem;margin-bottom:0.375rem;">{{ candidate.first_name }} {{ candidate.last_name }}</h1>
+      <div class="meta-line"><span>{{ candidate.email }}</span><span class="meta-sep">·</span><span>{{ job.title }}</span><span class="meta-sep">·</span><span class="state-text {{ status_cls }}" id="status-value">{{ status_label }}</span></div>
+    </div>
+    <div class="row-gap">
+      {% if 'ERROR' in st %}<form method="post" action="/admin/applications/{{ application.id }}/retry"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="btn-ui btn-ui-warning">Relancer le traitement</button></form>
+      {% elif 'PENDING' in st %}<form method="post" action="/admin/applications/process"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="application_ids" value="{{ application.id }}"><button type="submit" class="btn-ui btn-ui-primary">Lancer le traitement</button></form>{% endif %}
+    </div>
+  </div>
+  <div id="progress-line" class="notice notice-info" style="margin-bottom:0;" {% if not progress.running %}hidden{% endif %}>
+    <strong>Agent en cours</strong> <span class="meta-sep">·</span> <span id="progress-current">{{ (progress.current_labels or []) | join(" + ") or "finalisation" }}</span> <span class="meta-sep">·</span> <span class="tabular"><span id="progress-done">{{ progress.completed | length }}</span> / 5 étapes terminées</span>
+  </div>
+  {% if 'ERROR' in st and application.error_message %}<div class="notice notice-error" style="margin-bottom:0;" role="alert">{{ application.error_message }}</div>{% endif %}
+</section>
+{% if analysis and review_reasons %}<div class="notice notice-warning" role="alert"><strong>Revue humaine obligatoire.</strong> Ce dossier ne doit pas être retenu ou écarté sur la seule base du score automatique.<ul style="margin:0.5rem 0 0;padding-left:1.25rem;">{% for reason in review_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>{% endif %}
 {% if analysis %}
-{% if review_reasons %}<div class="alert alert-warning" role="alert"><strong>Revue humaine obligatoire.</strong> Ce dossier ne doit pas être retenu sur la seule base du score.<ul class="mb-0">{% for reason in review_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>{% endif %}
-<h2 class="h4 mt-4">Résultat</h2><p class="fs-4"><strong>Score global :</strong> {{ analysis.global_score|score }} / 100</p>
-{% if breakdown.get('score_cap') is not none %}<p class="text-danger small">Score plafonné à {{ breakdown.get('score_cap')|score }}/100 (score avant plafond : {{ breakdown.get('uncapped_score')|score }}/100).</p>{% endif %}
-{% if breakdown.get('reference_date') %}<p class="text-muted small">Date de référence de l'analyse : {{ breakdown.get('reference_date') }}</p>{% endif %}
-<h3 class="h5">Détail par critère</h3>
-<table class="table table-sm"><thead><tr><th>Critère</th><th>Score</th><th>Poids</th><th>Justification</th></tr></thead><tbody>
-{% for name, detail in analysis.score_details.items() %}<tr><td>{{ name|criterion_label }}</td><td>{{ detail.score|score }}</td><td>{{ detail.weight|score }} %</td><td>{{ detail.justification }}{% if detail.evidence %}<br><small class="text-muted">Preuves : {{ detail.evidence|join(", ") }}</small>{% endif %}</td></tr>{% endfor %}
-</tbody></table>
-<div class="row small">
-  <div class="col-12 col-md-6">
-    <p class="mb-1"><strong>Compétences obligatoires présentes :</strong> {{ analysis.matching_skills|join(", ") or "Aucune" }}</p>
-    {% if breakdown.get('partial_skills') %}<p class="mb-1"><strong>Compétences partiellement présentes :</strong> {{ breakdown.get('partial_skills')|join(", ") }}</p>{% endif %}
-    <p class="mb-1"><strong>Compétences obligatoires manquantes :</strong> {{ analysis.missing_skills|join(", ") or "Aucune" }}</p>
-    {% if breakdown.get('not_verifiable') %}<p class="mb-1"><strong>Non vérifiables :</strong> {{ breakdown.get('not_verifiable')|join(", ") }}</p>{% endif %}
+  {% set score_val = [0, [100, (analysis.global_score or 0)|float]|min]|max %}
+  {% set circ = 326.73 %}
+  {% set offset = circ - (score_val / 100.0) * circ %}
+  <div class="detail-grid" style="margin-bottom:1.5rem;">
+    <section class="surface-flush">
+      <div class="row-between" style="padding:1rem 1.25rem;border-bottom:1px solid var(--border-hairline);"><h2 style="font-size:1.0625rem;margin:0;">Évaluation par critère</h2>{% if breakdown.reference_date %}<span class="tabular" style="font-size:0.78125rem;color:var(--ink-muted);">Réf. {{ breakdown.reference_date }}</span>{% endif %}</div>
+      <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Critère</th><th class="num-col">Score</th><th class="num-col">Poids</th><th>Justification</th></tr></thead><tbody>{% for name, detail in (analysis.score_details or {}).items() %}<tr><td style="font-weight:600;white-space:nowrap;">{{ criterion_label(name) if criterion_label is defined else name }}</td><td class="num-col" style="font-weight:600;">{{ "%.1f"|format(detail.score) }}</td><td class="num-col" style="color:var(--ink-muted);">{{ "%.1f"|format(detail.weight) }} %</td><td><div>{{ detail.justification }}</div>{% if detail.evidence %}<div style="font-size:0.78125rem;color:var(--ink-muted);margin-top:0.25rem;">Preuves : {{ detail.evidence | join(", ") }}</div>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+    </section>
+    <aside class="surface stack-md" style="text-align:center;">
+      <div style="font-size:0.8125rem;font-weight:600;color:var(--ink-muted);">Score global d'adéquation</div>
+      <div style="position:relative;width:136px;height:136px;margin:0 auto;">
+        <svg width="136" height="136" viewBox="0 0 136 136"><circle cx="68" cy="68" r="52" fill="none" stroke="var(--bg-subtle)" stroke-width="10"></circle><circle cx="68" cy="68" r="52" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ circ }}" stroke-dashoffset="{{ '%.2f'|format(offset) }}" transform="rotate(-90 68 68)"></circle></svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;"><span class="font-display tabular" style="font-size:1.75rem;font-weight:700;line-height:1;">{{ "%.1f"|format(score_val) }}</span><span class="tabular" style="font-size:0.75rem;color:var(--ink-muted);">/ 100</span></div>
+        <span style="position:absolute;width:1px;height:1px;overflow:hidden;">{{ "%.1f"|format(score_val) }} / 100</span>
+      </div>
+      {% if breakdown.score_cap is not none and breakdown.score_cap is defined %}<div class="state-text state-error" style="justify-content:center;">Score plafonné à {{ "%.1f"|format(breakdown.score_cap) }}/100 (brut : {{ "%.1f"|format(breakdown.uncapped_score) }}/100)</div>{% endif %}
+      {% if verification %}<hr class="hairline-divider" style="margin:0.25rem 0;"><div><div style="font-size:0.78125rem;color:var(--ink-muted);font-weight:600;">Conformité documentaire</div><div class="font-display tabular" style="font-size:1.375rem;font-weight:700;margin-top:0.25rem;">{{ "%.1f"|format(verification.compliance_level if verification.compliance_level is defined else verification.data.compliance_level) }} / 100</div></div>{% endif %}
+    </aside>
   </div>
-  <div class="col-12 col-md-6">
-    <p class="mb-1"><strong>Compétences souhaitées présentes :</strong> {{ breakdown.get('matching_preferred_skills')|join(", ") if breakdown.get('matching_preferred_skills') else "Aucune" }}</p>
-    <p class="mb-1"><strong>Compétences souhaitées manquantes :</strong> {{ breakdown.get('missing_preferred_skills')|join(", ") if breakdown.get('missing_preferred_skills') else "Aucune" }}</p>
-    <p class="mb-1"><strong>Langues présentes :</strong> {{ breakdown.get('matching_languages')|join(", ") if breakdown.get('matching_languages') else "Aucune" }}</p>
-    <p class="mb-1"><strong>Langues manquantes :</strong> {{ breakdown.get('missing_languages')|join(", ") if breakdown.get('missing_languages') else "Aucune" }}</p>
-  </div>
-</div>
-<p><strong>Certifications obligatoires correspondantes :</strong> {{ analysis.matching_certifications|join(", ") or "Aucune" }}</p><p><strong>Certifications obligatoires manquantes :</strong> {{ analysis.missing_certifications|join(", ") or "Aucune" }}</p>
-{% if verification %}<p><strong>Conformité documentaire :</strong> {{ verification.data.compliance_level|score }}/100</p><h3 class="h5">Incohérences</h3><ul>{% for item in verification.data.inconsistencies %}<li><strong>{{ item.field }}</strong> (gravité {{ item.severity|severity }}) — CV : {{ item.cv_value }} / document : {{ item.document_value }}{% if item.explanation %}<br><small class="text-muted">{{ item.explanation }}</small>{% endif %}</li>{% else %}<li>Aucune incohérence.</li>{% endfor %}</ul>{% endif %}
-{% if report %}<h3 class="h5">Rapport détaillé</h3><p><strong>Points forts :</strong> {{ report.strengths|join(", ") or "—" }}</p><p><strong>Manques :</strong> {{ report.gaps|join(", ") or "—" }}</p><p>{{ report.conclusion }}</p>{% set modes = {"llm": "généré par le LLM", "llm_corrected": "généré par le LLM puis corrigé par les contrôles", "deterministic_fallback": "rédigé par les contrôles déterministes (sortie LLM rejetée)"} %}<p class="small text-muted mb-1">Mode de génération : {{ modes.get(report.generation_mode or "llm", report.generation_mode) }}</p>{% if report.validation_notes %}<details class="small"><summary>Contrôles appliqués au rapport ({{ report.validation_notes|length }})</summary><ul>{% for note in report.validation_notes %}<li>{{ note }}</li>{% endfor %}</ul></details>{% endif %}{% if report.human_decision_reminder.casefold() not in report.conclusion.casefold() %}<p class="text-muted">{{ report.human_decision_reminder }}</p>{% endif %}{% endif %}
+  <section class="surface stack-md" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1.0625rem;margin:0;">Couverture des compétences obligatoires &amp; certifications</h2>
+    <span style="position:absolute;width:1px;height:1px;overflow:hidden;">Compétences obligatoires</span>
+    <div class="two-col-grid">
+      <dl class="spec-list" style="grid-template-columns:180px minmax(0,1fr);">
+        <dt>Obligatoires présentes</dt><dd style="color:var(--status-success);font-weight:500;">{{ (analysis.matching_skills or []) | join(" · ") or "Aucune" }}</dd>
+        {% if breakdown.partial_skills %}<dt>Partielles</dt><dd style="color:var(--status-warning);">{{ breakdown.partial_skills | join(" · ") }}</dd>{% endif %}
+        <dt>Obligatoires manquantes</dt><dd style="color:var(--ink-secondary);">{{ (analysis.missing_skills or []) | join(" · ") or "Aucune" }}</dd>
+        {% if breakdown.not_verifiable %}<dt>Non vérifiables</dt><dd style="color:var(--ink-muted);">{{ breakdown.not_verifiable | join(" · ") }}</dd>{% endif %}
+      </dl>
+      <dl class="spec-list" style="grid-template-columns:180px minmax(0,1fr);">
+        <dt>Compétences souhaitées présentes</dt><dd>{{ (breakdown.matching_preferred_skills or []) | join(" · ") or "Aucune" }}</dd>
+        <dt>Souhaitées manquantes</dt><dd style="color:var(--ink-secondary);">{{ (breakdown.missing_preferred_skills or []) | join(" · ") or "Aucune" }}</dd>
+        <dt>Langues manquantes</dt><dd>{{ (breakdown.matching_languages or []) | join(" · ") or "—" }}{% if breakdown.missing_languages %} <span style="color:var(--status-warning);">Manquantes : {{ breakdown.missing_languages | join(", ") }}</span>{% endif %}</dd>
+        <dt>Certifications</dt><dd>{{ (analysis.matching_certifications or []) | join(" · ") or "Aucune" }}{% if analysis.missing_certifications %} <span style="color:var(--ink-muted);">· manquantes : {{ analysis.missing_certifications | join(", ") }}</span>{% endif %}</dd>
+      </dl>
+    </div>
+  </section>
 {% endif %}
-<h2 class="h4 mt-4">Journal des étapes</h2><table class="table table-sm"><thead><tr><th>Agent</th><th>Statut</th><th>Début</th><th>Fin</th><th>Durée</th><th>Erreur</th></tr></thead><tbody>{% for step in steps %}<tr><td>{{ agent_labels.get(step.agent, step.agent) }}</td><td>{{ step.status.value }}</td><td>{{ step.started_at.strftime("%H:%M:%S.%f")[:-3] if step.started_at else "" }}</td><td>{{ step.finished_at.strftime("%H:%M:%S.%f")[:-3] if step.finished_at else "" }}</td><td>{% if step.started_at and step.finished_at %}{{ ((step.finished_at - step.started_at).total_seconds() * 1000)|round|int }} ms{% endif %}</td><td>{{ step.error_message or "" }}</td></tr>{% else %}<tr><td colspan="6">Aucune étape.</td></tr>{% endfor %}</tbody></table>
+<div class="two-col-grid" style="margin-bottom:1.5rem;">
+  <section class="surface stack-md">
+    <h2 style="font-size:1.0625rem;margin:0;">Pièces justificatives &amp; Vérification (Agent 3)</h2>
+    <ul style="margin:0;padding-left:1.25rem;display:grid;gap:0.5rem;font-size:0.875rem;">{% for document in documents %}<li><a href="/documents/{{ document.id }}" style="font-weight:600;">{{ document.original_name }}</a> <span class="meta-sep">·</span> <span class="tabular" style="color:var(--ink-muted);">{{ document.document_type }}</span></li>{% endfor %}</ul>
+    {% if verification %}
+      {% set v_doc_status = verification.document_status if verification.document_status is defined else (verification.data.document_status if verification.data is defined else {}) %}
+      {% set v_inc = verification.inconsistencies if verification.inconsistencies is defined else (verification.data.inconsistencies if verification.data is defined else []) %}
+      {% if v_doc_status %}<div class="meta-line" style="padding-top:0.5rem;border-top:1px solid var(--border-hairline);"><strong style="color:var(--ink-primary);">Statut des justificatifs :</strong>{% for kind, value in v_doc_status.items() %}{% set dcls = 'state-success' if value == 'conforme' else ('state-error' if value == 'incoherent' else 'state-warning') %}<span class="state-text {{ dcls }}">{{ 'Diplôme' if kind == 'diploma' else 'CIN' }} : {{ doc_labels.get(value, value) }}</span><span class="meta-sep">·</span>{% endfor %}</div>{% endif %}
+      <div><div style="font-size:0.8125rem;font-weight:600;color:var(--ink-muted);margin-bottom:0.375rem;">Incohérences relevées</div>{% if not v_inc %}<p style="margin:0;font-size:0.875rem;color:var(--status-success);font-weight:500;">Aucune incohérence détectée.</p>{% else %}<ul style="margin:0;padding-left:1.25rem;display:grid;gap:0.5rem;font-size:0.875rem;">{% for item in v_inc %}<li><strong>{{ item.field }}</strong> <span class="state-text state-warning">(gravité {{ severity_label(item.severity) if severity_label is defined else item.severity }})</span> — CV : {{ item.cv_value }} / document : {{ item.document_value }}{% if item.explanation %}<div style="color:var(--ink-muted);font-size:0.8125rem;">{{ item.explanation }}</div>{% endif %}</li>{% endfor %}</ul>{% endif %}</div>
+    {% endif %}
+  </section>
+  <section class="surface stack-md">
+    <h2 style="font-size:1.0625rem;margin:0;">Historique des statuts</h2>
+    <ol style="margin:0;padding-left:1.25rem;display:grid;gap:0.5rem;font-size:0.875rem;">{% if not status_events %}<li style="color:var(--ink-muted);">Aucun historique enregistré.</li>{% else %}{% for event in status_events %}<li><span class="tabular" style="color:var(--ink-muted);">{{ event.created_at.strftime('%d/%m/%Y %H:%M:%S') }}</span> <span class="meta-sep">·</span> {% if event.from_status %}{{ status_labels.get(event.from_status, event.from_status) }} &rarr; {% endif %}<strong>{{ status_labels.get(event.to_status, event.to_status) }}</strong>{% if event.note %} <span style="color:var(--ink-muted);">({{ event.note }})</span>{% endif %}</li>{% endfor %}{% endif %}</ol>
+  </section>
+</div>
+<div class="two-col-grid" style="margin-bottom:1.5rem;">
+  <section class="surface stack-md"><h2 style="font-size:1.0625rem;margin:0;">Exigences structurées (Agent 1)</h2>{% if requirements %}<dl class="spec-list" style="grid-template-columns:165px minmax(0,1fr);"><dt>Diplôme exigé</dt><dd>{{ requirements.required_degree or "Non exigé" }}</dd><dt>Expérience minimale</dt><dd class="tabular">{{ requirements.minimum_experience_years }} an(s)</dd><dt>Compétences obligatoires</dt><dd>{{ (requirements.required_skills or []) | join(" · ") or "—" }}</dd><dt>Compétences souhaitées</dt><dd>{{ (requirements.preferred_skills or []) | join(" · ") or "—" }}</dd><dt>Certifications</dt><dd>{{ (requirements.required_certifications or []) | join(" · ") or "—" }}</dd><dt>Langues</dt><dd>{{ (requirements.languages or []) | join(" · ") or "—" }}</dd></dl>{% else %}<p style="margin:0;color:var(--ink-muted);">Pas encore structurées.</p>{% endif %}</section>
+  <section class="surface stack-md"><h2 style="font-size:1.0625rem;margin:0;">Profil extrait du CV (Agent 2)</h2>{% if profile %}<dl class="spec-list" style="grid-template-columns:140px minmax(0,1fr);"><dt>Diplômes</dt><dd>{{ (profile.diplomas or []) | join(" · ") or "—" }}</dd><dt>Formation</dt><dd>{{ (profile.education or []) | join(" ; ") or "—" }}</dd><dt>Compétences</dt><dd>{{ (profile.skills or []) | join(" · ") or "—" }}</dd><dt>Certifications</dt><dd>{{ (profile.certifications or []) | join(" · ") or "—" }}</dd><dt>Langues</dt><dd>{{ (profile.languages or []) | join(" · ") or "—" }}</dd><dt>Expériences</dt><dd><ul style="margin:0;padding-left:1.125rem;display:grid;gap:0.25rem;">{% if not profile.experiences %}<li>—</li>{% else %}{% for exp in profile.experiences %}<li>{{ exp.position }} — {{ exp.employer }}{% if exp.period_text %} <span style="color:var(--ink-muted);">({{ exp.period_text }})</span>{% elif exp.duration_months %} <span class="tabular" style="color:var(--ink-muted);">({{ exp.duration_months }} mois déclarés)</span>{% endif %}</li>{% endfor %}{% endif %}</ul></dd></dl>{% else %}<p style="margin:0;color:var(--ink-muted);">Pas encore extrait.</p>{% endif %}</section>
+</div>
+{% if analysis and report %}
+  {% set modes = {'llm': 'généré par le LLM', 'llm_corrected': 'généré par le LLM puis corrigé par les contrôles', 'deterministic_fallback': 'rédigé par les contrôles déterministes (sortie LLM rejetée)'} %}
+  <section class="surface stack-md" style="margin-bottom:1.5rem;">
+    <div class="row-between"><h2 style="font-size:1.0625rem;margin:0;">Rapport de synthèse (Agent 5)</h2><span style="font-size:0.78125rem;color:var(--ink-muted);">Mode de génération : {{ modes.get(report.generation_mode or 'llm', report.generation_mode) }}</span></div>
+    <div class="two-col-grid">
+      <div><div style="font-size:0.8125rem;font-weight:600;color:var(--status-success);margin-bottom:0.25rem;">Points forts</div><p style="margin:0;font-size:0.9375rem;">{{ (report.strengths or []) | join(" · ") or "—" }}</p></div>
+      <div><div style="font-size:0.8125rem;font-weight:600;color:var(--status-warning);margin-bottom:0.25rem;">Points de vigilance / Manques</div><p style="margin:0;font-size:0.9375rem;">{{ (report.gaps or []) | join(" · ") or "—" }}</p></div>
+    </div>
+    <p style="margin:0;color:var(--ink-primary);line-height:1.65;">{{ report.conclusion }}</p>
+    {% if report.human_decision_reminder and report.human_decision_reminder.lower() not in report.conclusion.lower() %}<p style="margin:0;font-size:0.8125rem;color:var(--ink-muted);">{{ report.human_decision_reminder }}</p>{% endif %}
+    {% if report.validation_notes %}<details style="font-size:0.8125rem;color:var(--ink-secondary);"><summary style="cursor:pointer;font-weight:600;">Contrôles appliqués au rapport ({{ report.validation_notes|length }})</summary><ul style="margin:0.5rem 0 0;padding-left:1.25rem;">{% for note in report.validation_notes %}<li>{{ note }}</li>{% endfor %}</ul></details>{% endif %}
+  </section>
+{% endif %}
+<section class="surface-flush">
+  <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border-hairline);"><h2 style="font-size:1.0625rem;margin:0;">Journal d'exécution des agents</h2></div>
+  <div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Agent</th><th>Statut</th><th>Début</th><th>Fin</th><th class="num-col">Durée</th><th>Erreur</th></tr></thead><tbody>
+    {% if not steps %}<tr><td colspan="6" style="color:var(--ink-muted);">Aucune étape exécutée.</td></tr>
+    {% else %}{% for step in steps %}{% set step_cls = 'state-success' if step.status == 'COMPLETED' else ('state-error' if step.status == 'FAILED' else 'state-accent') %}<tr><td style="font-weight:600;">{{ agent_labels.get(step.agent, step.agent) }}</td><td><span class="state-text {{ step_cls }}">{{ step.status }}</span></td><td class="tabular" style="color:var(--ink-secondary);">{{ step.started_at.strftime('%H:%M:%S.%f')[:-3] if step.started_at else '—' }}</td><td class="tabular" style="color:var(--ink-secondary);">{{ step.finished_at.strftime('%H:%M:%S.%f')[:-3] if step.finished_at else '—' }}</td><td class="num-col">{% if step.started_at and step.finished_at %}{{ ((step.finished_at - step.started_at).total_seconds() * 1000) | round | int }} ms{% else %}—{% endif %}</td><td style="color:var(--status-error);">{{ step.error_message or "" }}</td></tr>{% endfor %}{% endif %}
+  </tbody></table></div>
+</section>
 <script>
 const statusElement = document.getElementById("status-value");
 async function refreshStatus() {

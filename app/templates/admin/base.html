@@ -3,23 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Administration{% endblock %}</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <title>{% block title %}Administration — TalentEval{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="/static/styles.css" rel="stylesheet">
 </head>
 <body>
-  <a class="visually-hidden-focusable p-2" href="#main-content">Aller au contenu principal</a>
-  <nav class="navbar navbar-dark bg-dark mb-4" aria-label="Navigation administrateur">
-    <div class="container-fluid flex-wrap">
-      <a class="navbar-brand" href="/admin/jobs">Recrutement - Administration</a>
-      <a class="nav-link text-white" href="/admin/dashboard">Tableau de bord</a>
-      <a class="nav-link text-white" href="/admin/jobs">Offres</a>
-      <a class="nav-link text-white" href="/admin/applications">Candidatures</a>
-      {% include "partials/logout.html" %}
+  <a class="skip-link" href="#main-content">Aller au contenu principal</a>
+  {% set current_path = request.url.path if request is defined else '/admin/dashboard' %}
+  <div class="saas-layout">
+    <aside class="saas-sidebar" aria-label="Navigation administrateur">
+      <div>
+        <a class="saas-brand" href="/admin/dashboard">TalentEval</a>
+        <nav class="saas-nav">
+          <a class="saas-nav-link {{ 'is-active' if current_path == '/admin/dashboard' else '' }}" href="/admin/dashboard">Tableau de bord</a>
+          <a class="saas-nav-link {{ 'is-active' if current_path.startswith('/admin/jobs') else '' }}" href="/admin/jobs">Offres d'emploi</a>
+          <a class="saas-nav-link {{ 'is-active' if current_path.startswith('/admin/applications') else '' }}" href="/admin/applications">Candidatures</a>
+          <a class="saas-nav-link" href="/">Portail public</a>
+        </nav>
+      </div>
+      <div class="saas-sidebar-foot">
+        {% if user %}
+          <div style="font-size:0.8125rem;color:#94a3b8;padding:0 0.5rem;">
+            <div style="color:#f8fafc;font-weight:600;">{{ user.first_name }} {{ user.last_name }}</div>
+            <div style="overflow:hidden;text-overflow:ellipsis;">{{ user.email }}</div>
+          </div>
+        {% endif %}
+        {% if has_auth_cookie or user %}
+          <form method="post" action="/logout" style="padding:0 0.25rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token or '' }}">
+            <button type="submit" class="btn-ui btn-ui-secondary btn-ui-sm" style="width:100%;">Se déconnecter</button>
+          </form>
+        {% endif %}
+      </div>
+    </aside>
+    <div class="saas-main">
+      <header class="saas-topbar">
+        <div class="breadcrumbs"><span>Administration</span><span aria-hidden="true">/</span><strong>{% block breadcrumb %}Espace recruteur{% endblock %}</strong></div>
+        <div class="topbar-actions"><a class="btn-ui btn-ui-primary btn-ui-sm" href="/admin/applications">Traiter des dossiers</a></div>
+      </header>
+      <main class="saas-content" id="main-content">
+        {% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+        {% block content %}{% endblock %}
+      </main>
     </div>
-  </nav>
-  <main class="container" id="main-content">
-    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-    {% block content %}{% endblock %}
-  </main>
+  </div>
 </body>
 </html>

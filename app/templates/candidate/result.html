@@ -1,17 +1,35 @@
 {% extends "candidate/base.html" %}
-{% block title %}Résultats{% endblock %}
+{% block title %}Résultats — TalentEval{% endblock %}
 {% block content %}
-<h1>Résultats de candidature</h1>
-{% if message %}<div class="alert alert-info">{{ message }}</div>{% endif %}
+<div style="margin-bottom:1.25rem;"><a href="/candidate/applications" style="font-size:0.875rem;font-weight:500;">&larr; Mes candidatures</a></div>
+<h1 style="font-size:1.75rem;margin-bottom:1.25rem;">Résultats de candidature</h1>
+{% if message %}<div class="notice notice-info">{{ message }}</div>{% endif %}
 {% if result %}
-<p><strong>Score global :</strong> {{ result.global_score|score }} / 100</p>
-<p><strong>Compétences obligatoires correspondantes :</strong> {{ result.matching_skills|join(", ") or "Aucune" }}</p>
-<p><strong>Compétences obligatoires non identifiées :</strong> {{ result.missing_skills|join(", ") or "Aucune" }}</p>
-{% if result.missing_preferred_skills %}<p><strong>Compétences souhaitées non identifiées :</strong> {{ result.missing_preferred_skills|join(", ") }}</p>{% endif %}
-{% if result.missing_languages %}<p><strong>Langues non identifiées :</strong> {{ result.missing_languages|join(", ") }}</p>{% endif %}
-<p><strong>Certifications obligatoires correspondantes :</strong> {{ result.matching_certifications|join(", ") or "Aucune" }}</p>
-<p><strong>Certifications obligatoires manquantes :</strong> {{ result.missing_certifications|join(", ") or "Aucune" }}</p>
-<p>{{ result.compliance_summary }}</p>
-<p class="text-muted small">Ce score est une aide à la décision pour le recruteur ; la décision finale appartient toujours à un humain.</p>
+  {% set score_val = [0, [100, (result.global_score or 0)|float]|min]|max %}
+  {% set circ = 326.73 %}
+  {% set offset = circ - (score_val / 100.0) * circ %}
+  <div class="detail-grid">
+    <section class="surface stack-md">
+      <h2 style="font-size:1.125rem;margin:0;">Analyse des compétences</h2>
+      <dl class="spec-list">
+        <dt>Compétences obligatoires correspondantes</dt><dd style="color:var(--status-success);font-weight:500;">{{ (result.matching_skills or []) | join(" · ") or "Aucune" }}</dd>
+        <dt>Compétences obligatoires non identifiées</dt><dd style="color:var(--ink-secondary);">{{ (result.missing_skills or []) | join(" · ") or "Aucune" }}</dd>
+        {% if result.missing_preferred_skills %}<dt>Compétences souhaitées non identifiées</dt><dd style="color:var(--ink-secondary);">{{ result.missing_preferred_skills | join(" · ") }}</dd>{% endif %}
+        {% if result.missing_languages %}<dt>Langues non identifiées</dt><dd style="color:var(--ink-secondary);">{{ result.missing_languages | join(" · ") }}</dd>{% endif %}
+        <dt>Certifications correspondantes</dt><dd>{{ (result.matching_certifications or []) | join(" · ") or "Aucune" }}</dd>
+        <dt>Certifications manquantes</dt><dd>{{ (result.missing_certifications or []) | join(" · ") or "Aucune" }}</dd>
+      </dl>
+      <hr class="hairline-divider" style="margin:0.5rem 0;">
+      <div><div style="font-size:0.8125rem;font-weight:600;color:var(--ink-muted);margin-bottom:0.25rem;">Conformité du dossier</div><p style="margin:0;font-weight:500;">{{ result.compliance_summary }}</p></div>
+    </section>
+    <aside class="surface stack-md" style="text-align:center;">
+      <div style="font-size:0.8125rem;font-weight:600;color:var(--ink-muted);">Score global d'adéquation</div>
+      <div style="position:relative;width:136px;height:136px;margin:0 auto;">
+        <svg width="136" height="136" viewBox="0 0 136 136"><circle cx="68" cy="68" r="52" fill="none" stroke="var(--bg-subtle)" stroke-width="10"></circle><circle cx="68" cy="68" r="52" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ circ }}" stroke-dashoffset="{{ '%.2f'|format(offset) }}" transform="rotate(-90 68 68)"></circle></svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;"><span class="font-display tabular" style="font-size:1.75rem;font-weight:700;line-height:1;">{{ "%.1f"|format(score_val) }}</span><span class="tabular" style="font-size:0.75rem;color:var(--ink-muted);">/ 100</span></div>
+      </div>
+      <p style="font-size:0.8125rem;color:var(--ink-muted);margin:0;">Ce score est une aide à la décision pour le recruteur ; la décision finale appartient toujours à un humain.</p>
+    </aside>
+  </div>
 {% endif %}
 {% endblock %}

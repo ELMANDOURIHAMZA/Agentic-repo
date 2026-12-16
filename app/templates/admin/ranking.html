@@ -1,9 +1,27 @@
 {% extends "admin/base.html" %}
-{% block title %}Classement{% endblock %}
+{% block title %}Classement — {{ job.title }}{% endblock %}
+{% block breadcrumb %}Offres / Classement{% endblock %}
 {% block content %}
-<h1 class="h3">Classement — {{ job.title }}</h1>
-<p class="text-muted">Candidats analysés, du meilleur au moins bon score. Le classement est une aide à la décision ; les dossiers signalés demandent une revue humaine.{% if waiting %} {{ waiting }} candidature(s) non analysée(s) ne figurent pas ici.{% endif %}</p>
-<div class="table-responsive"><table class="table align-middle"><thead><tr><th>#</th><th>Candidat</th><th>Score</th><th>Conformité docs</th><th>Revue humaine</th><th></th></tr></thead><tbody>
-{% for item in items %}<tr><td>{{ item.rank }}</td><td>{{ item.candidate.first_name }} {{ item.candidate.last_name }}</td><td><strong>{{ item.analysis.global_score|score }}</strong>{% if item.capped %} <span class="badge text-bg-danger">plafonné</span>{% endif %}</td><td>{{ item.compliance|score }}</td><td>{% if item.reasons %}<span class="badge text-bg-warning" title="{{ item.reasons|join(' ') }}">Obligatoire</span>{% else %}<span class="text-muted">—</span>{% endif %}</td><td><a href="/admin/applications/{{ item.application.id }}">Détail</a> · <a href="/admin/applications/{{ item.application.id }}/report.pdf">PDF</a></td></tr>{% else %}<tr><td colspan="6">Aucune candidature analysée pour cette offre.</td></tr>{% endfor %}
-</tbody></table></div>
+<div style="margin-bottom:1.25rem;"><a href="/admin/jobs" style="font-size:0.875rem;font-weight:500;">&larr; Retour aux offres</a></div>
+<div class="row-between" style="margin-bottom:1.25rem;">
+  <div><h1 style="font-size:1.75rem;margin-bottom:0.25rem;">Classement — {{ job.title }}</h1><p style="margin:0;color:var(--ink-secondary);font-size:0.9375rem;max-width:72ch;">Candidatures analysées, ordonnées du meilleur score d'adéquation au plus faible. Le classement est une aide à la décision ; les dossiers signalés demandent une revue humaine.</p></div>
+  <a class="btn-ui btn-ui-secondary" href="/admin/applications?job_id={{ job.id }}">Voir toutes les candidatures</a>
+</div>
+{% if waiting %}<div class="notice notice-info"><strong class="tabular">{{ waiting }}</strong> candidature(s) sur ce poste n'ont pas encore été analysées et ne figurent pas dans ce classement.</div>{% endif %}
+<section class="surface-flush"><div style="overflow-x:auto;">
+  <table class="data-table">
+    <thead><tr><th class="num-col" style="width:56px;">#</th><th>Candidat</th><th style="min-width:210px;">Score global</th><th class="num-col">Conformité docs</th><th>Revue humaine</th><th style="text-align:right;">Actions</th></tr></thead>
+    <tbody>
+      {% if not items %}<tr><td colspan="6" style="color:var(--ink-muted);">Aucune candidature analysée pour cette offre pour le moment.</td></tr>
+      {% else %}{% for item in items %}{% set pct = [0, [100, (item.analysis.global_score or 0)|round|int]|min]|max %}<tr>
+        <td class="num-col" style="font-weight:700;color:var(--ink-secondary);">{{ item.rank }}</td>
+        <td><div style="font-weight:600;">{{ item.candidate.first_name }} {{ item.candidate.last_name }}</div><div style="font-size:0.78125rem;color:var(--ink-muted);">{{ item.candidate.email }}</div></td>
+        <td><div style="display:flex;align-items:center;gap:0.75rem;"><span class="tabular" style="font-weight:700;min-width:44px;">{{ "%.1f"|format(item.analysis.global_score) }}</span><div class="score-bar-track" style="max-width:120px;"><div class="score-bar-fill" style="width:{{ pct }}%;{{ 'background:var(--status-error);' if item.capped else '' }}"></div></div>{% if item.capped %}<span class="state-text state-error">Plafonné</span>{% endif %}</div></td>
+        <td class="num-col">{{ "%.1f"|format(item.compliance) if item.compliance is not none else "—" }}</td>
+        <td>{% if item.reasons %}<span class="state-text state-warning" title="{{ item.reasons | join(' ') }}">Obligatoire ({{ item.reasons|length }})</span>{% else %}<span style="color:var(--ink-muted);">—</span>{% endif %}</td>
+        <td style="text-align:right;white-space:nowrap;"><a href="/admin/applications/{{ item.application.id }}" style="font-weight:600;">Détail</a> <span class="meta-sep">·</span> <a href="/admin/applications/{{ item.application.id }}/report.pdf" style="font-weight:600;">PDF</a></td>
+      </tr>{% endfor %}{% endif %}
+    </tbody>
+  </table>
+</div></section>
 {% endblock %}

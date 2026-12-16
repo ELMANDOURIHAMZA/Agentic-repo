@@ -1,9 +1,12 @@
 {% extends "public/base.html" %}
-{% block title %}Candidature confirmée{% endblock %}
+{% block title %}Candidature confirmée — TalentEval{% endblock %}
 {% block content %}
-<div class="alert alert-success" role="status">
-  <h1>Candidature confirmée</h1>
-  <p>Votre candidature est enregistrée avec le statut <strong>{{ application.status.value }}</strong>.</p>
-  <p>Aucun traitement automatisé n'a été lancé.</p>
+<div style="max-width:640px;margin:2rem auto;">
+  <div class="surface stack-md">
+    <div class="state-text state-success">Dossier enregistré</div>
+    <h1 style="font-size:1.75rem;margin:0;">Candidature confirmée</h1>
+    <p style="margin:0;color:var(--ink-secondary);">Votre candidature a bien été enregistrée avec le statut <strong class="tabular" style="color:var(--ink-primary);">{{ application.status }}</strong>. Aucun traitement automatisé n'a été lancé à ce stade.</p>
+    <div class="row-gap" style="margin-top:0.5rem;"><a class="btn-ui btn-ui-primary" href="/candidate/applications">Suivre mes candidatures</a><a class="btn-ui btn-ui-secondary" href="/">Retour aux offres</a></div>
+  </div>
 </div>
 {% endblock %}

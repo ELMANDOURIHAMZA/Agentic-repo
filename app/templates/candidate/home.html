@@ -1,7 +1,16 @@
 {% extends "candidate/base.html" %}
-{% block title %}Accueil candidat{% endblock %}
+{% block title %}Accueil candidat — TalentEval{% endblock %}
 {% block content %}
-<h1>Bienvenue {{ user.first_name }}</h1>
-<p>Consultez vos candidatures et gérez votre profil.</p>
-<a class="btn btn-primary" href="/candidate/applications">Voir mes candidatures</a>
+<section class="stack-lg">
+  <div><h1 style="font-size:clamp(1.625rem,3vw,2.25rem);margin-bottom:0.375rem;">Bienvenue, {{ user.first_name }}</h1><p style="color:var(--ink-secondary);margin:0;">Suivez l'avancement de vos dossiers et maintenez votre profil à jour.</p></div>
+  <div class="kpi-strip" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:0;">
+    <div class="kpi-cell"><div class="kpi-label">Candidatures déposées</div><div class="kpi-value">{{ applications_count | default(0) }}</div></div>
+    <div class="kpi-cell"><div class="kpi-label">En attente d'analyse</div><div class="kpi-value">{{ pending_count | default(0) }}</div></div>
+    <div class="kpi-cell"><div class="kpi-label">Analyses terminées</div><div class="kpi-value">{{ completed_count | default(0) }}</div></div>
+  </div>
+  <div class="two-col-grid">
+    <div class="surface stack-md"><h2 style="font-size:1.125rem;margin:0;">Suivi des candidatures</h2><p style="color:var(--ink-secondary);font-size:0.875rem;margin:0;">Consultez l'historique d'état de chaque dossier, téléchargez vos justificatifs et accédez à vos résultats dès qu'ils sont publiés.</p><div><a class="btn-ui btn-ui-primary" href="/candidate/applications">Voir mes candidatures</a></div></div>
+    <div class="surface stack-md"><h2 style="font-size:1.125rem;margin:0;">Coordonnées du profil</h2><p style="color:var(--ink-secondary);font-size:0.875rem;margin:0;"><strong>{{ user.first_name }} {{ user.last_name }}</strong> · {{ user.email }}{% if user.phone %} · {{ user.phone }}{% endif %}</p><div><a class="btn-ui btn-ui-secondary" href="/candidate/profile">Modifier mon profil</a></div></div>
+  </div>
+</section>
 {% endblock %}

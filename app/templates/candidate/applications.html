@@ -1,12 +1,29 @@
 {% extends "candidate/base.html" %}
-{% block title %}Mes candidatures{% endblock %}
+{% block title %}Mes candidatures — TalentEval{% endblock %}
 {% block content %}
-<h1>Mes candidatures</h1>
-{% for application in applications %}
-<article class="card mb-3"><div class="card-body">
-  <h2 class="h5">{{ application.job_title }}</h2>
-  <p>{{ application.status_label }} — {{ application.applied_at.strftime("%d/%m/%Y") }}</p>
-  <a class="btn btn-outline-primary" href="/candidate/applications/{{ application.id }}">Détails</a>
-</div></article>
-{% else %}<p>Vous n'avez pas encore de candidature.</p>{% endfor %}
+<div class="row-between" style="margin-bottom:1.5rem;">
+  <div><h1 style="font-size:1.75rem;margin-bottom:0.25rem;">Mes candidatures</h1><p style="color:var(--ink-secondary);margin:0;font-size:0.875rem;">Historique complet de vos dossiers soumis.</p></div>
+  <a class="btn-ui btn-ui-primary btn-ui-sm" href="/">Postuler à une offre</a>
+</div>
+{% if not applications %}
+  <div class="surface" style="text-align:center;padding:3rem 1.5rem;"><h2 style="font-size:1.25rem;margin-bottom:0.5rem;">Vous n'avez pas encore de candidature</h2><p style="color:var(--ink-secondary);margin-bottom:1.25rem;">Consultez les offres publiées pour déposer votre premier dossier.</p><a class="btn-ui btn-ui-primary" href="/">Voir les offres publiées</a></div>
+{% else %}
+  <div class="surface-flush">
+    <table class="data-table">
+      <thead><tr><th>Offre</th><th>Date de dépôt</th><th>Statut</th><th class="num-col">Actions</th></tr></thead>
+      <tbody>
+        {% for application in applications %}
+        {% set st = application.status|string %}
+        {% set state_class = 'state-success' if 'COMPLETED' in st else ('state-error' if 'ERROR' in st else ('state-accent' if 'PROCESSING' in st else 'state-warning')) %}
+        <tr>
+          <td style="font-weight:600;">{{ application.job_title }}</td>
+          <td class="tabular" style="color:var(--ink-secondary);">{{ application.applied_at.strftime('%d/%m/%Y') if application.applied_at else '—' }}</td>
+          <td><span class="state-text {{ state_class }}">{{ application.status_label }}</span></td>
+          <td class="num-col"><a href="/candidate/applications/{{ application.id }}" style="font-weight:600;">Détails</a>{% if 'COMPLETED' in st %} <span class="meta-sep">·</span> <a href="/candidate/applications/{{ application.id }}/result" style="font-weight:600;">Résultats</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
 {% endblock %}
