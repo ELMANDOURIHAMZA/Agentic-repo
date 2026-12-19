@@ -36,12 +36,46 @@ critères actifs ; l'absence d'un diplôme exigé ne pénalise donc pas le candi
 
 Le score ne décide jamais d'une embauche ou d'un rejet.
 
+## Plafonds liés aux justificatifs (adaptation de la pondération)
+
+Avec la pondération indicative seule, la cohérence documentaire ne pèse que 10 % :
+un candidat dont le diplôme appartient à une autre personne obtiendrait encore un
+score élevé grâce aux compétences qu'il déclare dans son CV. Le projet ajoute donc
+deux plafonds déterministes (constantes de `app/agents/matching.py`), appliqués
+après le calcul pondéré.
+
+| Plafond | Condition | Effet |
+|---|---|---|
+| `IDENTITY_CONTRADICTION_CAP = 40` | Incohérence de gravité **élevée** de type `identity` (CIN ↔ CV) ou `diploma_holder` (titulaire du diplôme ↔ candidat) | **Score global** ramené à 40/100 au maximum |
+| Diplôme non retenu | Titulaire du diplôme contredit (gravité élevée) | Critère **diplôme** = 0 : le diplôme déclaré n'est pas prouvé |
+| `DEGREE_DOUBT_CAP = 50` | Incohérence de gravité moyenne ou élevée sur l'intitulé, l'année ou un titulaire partiellement concordant | Critère **diplôme** ramené à 50/100 au maximum |
+
+**Pourquoi :** quand un justificatif contredit l'identité du candidat, rien de ce
+que le CV déclare n'est vérifié, et un score élevé tromperait le recruteur. Le
+plafond de 40 maintient le dossier sous la moyenne sans le mettre à zéro, car une
+contradiction peut aussi venir d'une erreur d'OCR ou d'un nom d'usage. La
+décision reste humaine.
+
+**Traçabilité :** le résultat conserve le score avant plafond (`uncapped_score`)
+et le plafond appliqué (`score_cap`) dans `analysis_results.skill_breakdown`.
+Le rapport rédigé et l'export PDF affichent « Score plafonné à 40/100 (avant
+plafond : …) ».
+
+Exemple du jeu de démonstration (dossier « Karim A. », diplôme au nom d'un
+tiers) : compétences obligatoires 40 + expérience 20 + diplôme 0 + souhaitées 5
++ langues 5 + documents 4 = **74**, plafonné à **40**.
+
+Les incohérences de gravité faible ou moyenne (information absente, année
+divergente…) ne déclenchent pas le plafond global. Elles réduisent seulement le
+critère « cohérence des documents » selon le barème ci-dessous.
+
 ## Revue humaine obligatoire
 
 Le poids de 10 % de la cohérence documentaire peut laisser un score élevé à un
-dossier incohérent. Sans modifier le score, l'interface signale « Revue humaine
-obligatoire » quand la conformité est inférieure à 70/100 ou qu'une incohérence
-est de gravité élevée (détail admin, classement, tableau de bord, PDF).
+dossier incohérent. En plus des plafonds ci-dessus, l'interface signale
+« Revue humaine obligatoire » quand la conformité est inférieure à 70/100 ou
+qu'une incohérence est de gravité élevée (détail admin, classement, tableau de
+bord, PDF). Ce signal ne modifie pas le score à lui seul.
 
 ## Contrat de critères du Matching Agent
 

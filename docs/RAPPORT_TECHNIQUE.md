@@ -271,6 +271,24 @@ Un critère sans exigence (par exemple offre sans diplôme) est exclu et son poi
 proportionnellement. Pour une même entrée, le score est identique à chaque exécution
 (`test_score_is_deterministic_and_reproducible`).
 
+**Adaptation : plafonds liés aux justificatifs.** Avec un poids de 10 % seulement, la
+cohérence documentaire ne suffit pas à pénaliser un dossier dont un justificatif contredit
+l'identité du candidat. Deux règles déterministes complètent donc la pondération
+(détail dans [`SCORING.md`](SCORING.md#plafonds-liés-aux-justificatifs-adaptation-de-la-pondération)) :
+
+| Règle | Condition | Effet |
+|---|---|---|
+| Plafond global | Incohérence de gravité élevée sur l'identité CIN ou le titulaire du diplôme | Score global ≤ 40/100 |
+| Diplôme non prouvé | Titulaire du diplôme contredit | Critère diplôme = 0 |
+| Doute sur le diplôme | Intitulé, année ou titulaire partiellement contradictoires | Critère diplôme ≤ 50/100 |
+
+*Justification :* quand l'identité est contredite, les compétences déclarées dans le CV ne
+sont plus vérifiées. Le plafond garde le dossier sous la moyenne sans l'exclure, car une
+erreur d'OCR ou un nom d'usage restent possibles, et la décision finale appartient au
+recruteur. Le score avant plafond est conservé et affiché dans le rapport et le PDF.
+Sur le jeu de démonstration, le dossier avec un diplôme au nom d'un tiers obtient
+74/100 avant plafond et **40/100** après.
+
 ## 12. Sécurité et protection des données
 
 Voir [`SECURITY.md`](SECURITY.md). Points vérifiés par des tests : isolation entre candidats,
@@ -282,8 +300,9 @@ Le jeu de démonstration est entièrement fictif (numéros `ZZ00000x`, mention �
 ## 13. Tests réellement exécutés
 
 > Mise à jour du 02/12/2026 : les résultats et limites des sections 13 à 15 ci-dessous
-> correspondent à la validation précédente. La section 16 présente l'état final à jour et
-> prévaut en cas de divergence.
+> correspondent à la validation précédente. La section 16 présente l'état du 02/12/2026.
+> **La section 17 (validation du 19/12/2026) et la section 18 (captures d'écran) sont les
+> plus récentes et prévalent en cas de divergence.**
 
 Exécution du 29/11/2026 dans GitHub Actions (Ubuntu, Python 3.13, PostgreSQL 16), sur le commit `6b73ae2303d6a13abc30c0004a6c1d00a134c52f` :
 
@@ -330,6 +349,11 @@ File de tâches durable (Celery + Redis), reprise automatique des emails, évalu
 corpus annoté avec un modèle réel, tests de navigateur automatisés (Playwright), export PDF
 enrichi, tableau de bord par offre.
 
+Pistes d'amélioration du matching : ne retenir comme nom du CV qu'une ligne
+d'en-tête plausible (sinon identité « non vérifiable » plutôt que « contredite ») ; pondérer
+l'expérience par sa pertinence pour le poste ; considérer la langue de rédaction du CV comme
+une preuve partielle de maîtrise de cette langue.
+
 ## 16. Mise à jour finale (02/12/2026)
 
 Les contrôles suivants ont été exécutés sur le worktree final :
@@ -355,3 +379,109 @@ anciens profils demeurent acceptés. La validation précédente décrit 11 appel
 fictives ; aucun nouvel appel fournisseur n'a été effectué pendant cette complétion. Aucun
 courriel externe n'a été envoyé. Les volumes du projet Docker isolé ont été conservés après
 l'arrêt de la pile.
+
+## 17. Validation du 19/12/2026 (pile Docker, LLM réel)
+
+Cette validation lève les réserves de la section 14 sur Docker, le vrai LLM, le SMTP et le
+navigateur.
+
+| Vérification | Résultat |
+|---|---|
+| Suite pytest complète | **232 réussis, 4 ignorés** (tests opt-in vers un vrai LLM), 0 échec |
+| Ruff, `pip check`, migrations | Sans erreur ; 8 migrations appliquées sur base vide |
+| `docker compose up --build` | PostgreSQL 16 et application (Python 3.13, Tesseract `fra/eng/ara`) démarrés ; `/health` = `ok` |
+| Scénario de bout en bout par HTTP (3 espaces) | **36/36** vérifications réussies |
+| LLM réel (Gemini `gemini-2.5-flash`) | 8 candidatures analysées par les 5 agents, 0 erreur ; rapports rédigés par le LLM (aucun repli déterministe) |
+| Agents 1 et 2 en parallèle | Même heure de départ à la milliseconde dans `workflow_step_logs` |
+| Emails (SMTP de test local) | Confirmation au candidat et notification à l'administrateur reçues pour chaque candidature |
+| OCR | CIN en PNG et diplôme en PDF image (sans couche texte) lus ; pièces jugées conformes |
+| Incohérence volontaire | Titulaire du diplôme différent : détectée (gravité élevée), score 74 plafonné à 40, revue humaine |
+| Erreur puis relance | Clé LLM invalide : statut « Erreur de traitement », relance par l'administrateur, puis « Analyse terminée » ; 6 transitions historisées |
+| Chiffrement au repos | Fichiers du volume Docker préfixés `AGENTIC-DOC-ENC1` (Fernet) |
+| Navigateur (Edge, Playwright) | 15 pages des 3 espaces, ordinateur et mobile, **aucune erreur JavaScript** (section 18) |
+
+Corrections apportées lors de cette validation : libellé « Langues manquantes » de la page
+de détail administrateur (il affichait les langues présentes), documentation des plafonds du
+score (section 11 et `SCORING.md`). Toutes les vérifications utilisent les données fictives
+de démonstration, conformément aux §9 et §14 de la fiche.
+
+Limites observées avec le LLM réel :
+
+- **Variabilité :** le même CV soumis deux fois à la même offre a obtenu 79 puis 90 malgré une
+  température nulle (diplôme omis une fois par l'Agent 2 ; « SQL » jugé absent puis partiel par
+  l'Agent 4). Le score reste une aide à la décision.
+- **Robustesse de l'extraction :** un CV qui commence par un intitulé de poste plutôt que par
+  un nom peut être lu comme une identité contredite ; l'expérience est comptée sans tenir
+  compte du domaine ; une langue n'est pas déduite de la langue de rédaction du CV. Ce sont
+  des pistes d'amélioration (section 15).
+
+## 18. Captures d'écran
+
+Captures réalisées le 19/12/2026 sur la pile Docker, avec les données fictives de
+démonstration (`seed-demo`) et les analyses réelles de la section 17.
+
+### Site public
+
+**Accueil : offres publiées et recherche (§3.2)**
+
+![Accueil : offres publiées et recherche (§3.2)](captures/01_public_accueil.png)
+
+**Détail d'une offre et bouton « Postuler » (§3.2)**
+
+![Détail d'une offre et bouton « Postuler » (§3.2)](captures/02_public_detail_offre.png)
+
+**Connexion / création de compte (§3.2, étape 1)**
+
+![Connexion / création de compte (§3.2, étape 1)](captures/03_connexion.png)
+
+**Accueil sur mobile (§9, interfaces responsives)**
+
+![Accueil sur mobile (§9, interfaces responsives)](captures/04_public_mobile.png)
+
+### Espace administrateur
+
+**Gestion des offres : brouillon, publication, clôture (§3.1)**
+
+![Gestion des offres : brouillon, publication, clôture (§3.1)](captures/10_admin_offres.png)
+
+**Candidatures, sélection multiple et « Lancer le traitement » (§3.1)**
+
+![Candidatures, sélection multiple et « Lancer le traitement » (§3.1)](captures/11_admin_candidatures.png)
+
+**Résultat détaillé du dossier avec incohérence volontaire : score plafonné, revue humaine, rapport, journal des agents (§3.1, §5)**
+
+![Résultat détaillé du dossier avec incohérence volontaire : score plafonné, revue humaine, rapport, journal des agents (§3.1, §5)](captures/12_admin_detail_incoherence.png)
+
+**Résultat détaillé d'un dossier cohérent (§3.1)**
+
+![Résultat détaillé d'un dossier cohérent (§3.1)](captures/13_admin_detail_amina.png)
+
+**Bonus : classement des candidats par score (§13)**
+
+![Bonus : classement des candidats par score (§13)](captures/14_admin_classement.png)
+
+**Bonus : tableau de bord statistique (§13)**
+
+![Bonus : tableau de bord statistique (§13)](captures/15_admin_dashboard.png)
+
+### Espace candidat
+
+**Accueil de l'espace candidat (§3.3)**
+
+![Accueil de l'espace candidat (§3.3)](captures/20_candidat_accueil.png)
+
+**Candidatures et statuts (§3.3, §4)**
+
+![Candidatures et statuts (§3.3, §4)](captures/21_candidat_candidatures.png)
+
+**Documents déposés pour une candidature (§3.3)**
+
+![Documents déposés pour une candidature (§3.3)](captures/22_candidat_detail.png)
+
+**Résultats destinés au candidat, sans rapport détaillé ni incohérences (§3.3)**
+
+![Résultats destinés au candidat, sans rapport détaillé ni incohérences (§3.3)](captures/23_candidat_resultat.png)
+
+**Consultation et modification du profil (§3.3)**
+
+![Consultation et modification du profil (§3.3)](captures/24_candidat_profil.png)
