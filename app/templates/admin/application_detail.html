@@ -62,7 +62,8 @@
       <dl class="spec-list" style="grid-template-columns:180px minmax(0,1fr);">
         <dt>Compétences souhaitées présentes</dt><dd>{{ (breakdown.matching_preferred_skills or []) | join(" · ") or "Aucune" }}</dd>
         <dt>Souhaitées manquantes</dt><dd style="color:var(--ink-secondary);">{{ (breakdown.missing_preferred_skills or []) | join(" · ") or "Aucune" }}</dd>
-        <dt>Langues manquantes</dt><dd>{{ (breakdown.matching_languages or []) | join(" · ") or "—" }}{% if breakdown.missing_languages %} <span style="color:var(--status-warning);">Manquantes : {{ breakdown.missing_languages | join(", ") }}</span>{% endif %}</dd>
+        <dt>Langues présentes</dt><dd>{{ (breakdown.matching_languages or []) | join(" · ") or "—" }}</dd>
+        <dt>Langues manquantes</dt><dd>{% if breakdown.missing_languages %}<span style="color:var(--status-warning);">{{ breakdown.missing_languages | join(" · ") }}</span>{% else %}Aucune{% endif %}</dd>
         <dt>Certifications</dt><dd>{{ (analysis.matching_certifications or []) | join(" · ") or "Aucune" }}{% if analysis.missing_certifications %} <span style="color:var(--ink-muted);">· manquantes : {{ analysis.missing_certifications | join(", ") }}</span>{% endif %}</dd>
       </dl>
     </div>
